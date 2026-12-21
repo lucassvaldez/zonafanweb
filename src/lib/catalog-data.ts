@@ -3,6 +3,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicClient } from "@/lib/supabase/public";
 import { DEMO_PRODUCTOS, DEMO_STOCK_BASE } from "@/lib/demo-data";
 import { COLOR_ORDER, REAL_SIZE_ORDER } from "@/lib/stock";
+import { isUuid } from "@/lib/slug";
 import type { ProductoRow, StockBaseRow } from "@/types/database";
 
 export interface CatalogData {
@@ -13,7 +14,7 @@ export interface CatalogData {
 }
 
 const PRODUCT_SELECT_FIELDS =
-  "id, nombre, club, tipo, color, color_personalizado, es_camiseta_jugador, talles_personalizados, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at";
+  "id, nombre, slug, club, tipo, color, color_personalizado, es_camiseta_jugador, talles_personalizados, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at";
 
 export function sortStockRows(rows: StockBaseRow[]): StockBaseRow[] {
   return [...rows].sort((a, b) => {
@@ -68,18 +69,33 @@ export async function getPublicCatalogData(): Promise<CatalogData> {
 
 /**
  * Envuelto con `React.cache` para deduplicar las consultas a Supabase cuando
- * `generateMetadata()` y `ProductPage()` piden el mismo `id` en un mismo render.
- * Las 3 queries corren en paralelo dentro de un único `Promise.all`.
+ * `generateMetadata()` y `ProductPage()` piden el mismo `slug`/`id` en un
+ * mismo render. Las 3 queries corren en paralelo dentro de un único `Promise.all`.
  */
-export const getProductById = cache(async (id: string): Promise<{
+export const getProductBySlugOrId = cache(async (slugOrId: string): Promise<{
   producto: ProductoRow | null;
   related: ProductoRow[];
   stockBase: StockBaseRow[];
   isDemoMode: boolean;
 }> => {
+  let clean = slugOrId.trim();
+  try {
+    clean = decodeURIComponent(clean);
+  } catch {
+    // Keep raw value if malformed URI sequence
+  }
+  const normalizedSlug = clean.toLowerCase();
+
   if (!isSupabaseConfigured()) {
-    const producto = DEMO_PRODUCTOS.find((p) => p.id === id && p.activo) ?? null;
-    const related = DEMO_PRODUCTOS.filter((p) => p.id !== id && p.activo)
+    const producto =
+      DEMO_PRODUCTOS.find(
+        (p) =>
+          p.activo &&
+          (p.id === clean || (p.slug?.toLowerCase() ?? "") === normalizedSlug)
+      ) ?? null;
+    const related = DEMO_PRODUCTOS.filter(
+      (p) => p.activo && (!producto || p.id !== producto.id)
+    )
       .sort((a, b) => {
         if (!producto) return 0;
         const aSame = a.club === producto.club ? 1 : 0;
@@ -97,12 +113,14 @@ export const getProductById = cache(async (id: string): Promise<{
   }
 
   const supabase = createPublicClient();
+  const lookupColumn = isUuid(clean) ? "id" : "slug";
+  const lookupValue = lookupColumn === "id" ? clean : normalizedSlug;
 
   const [productoRes, stockRes, relatedRes] = await Promise.all([
     supabase
       .from("productos")
       .select(PRODUCT_SELECT_FIELDS)
-      .eq("id", id)
+      .eq(lookupColumn, lookupValue)
       .eq("activo", true)
       .maybeSingle(),
     supabase
@@ -112,9 +130,8 @@ export const getProductById = cache(async (id: string): Promise<{
       .from("productos")
       .select(PRODUCT_SELECT_FIELDS)
       .eq("activo", true)
-      .neq("id", id)
       .order("created_at", { ascending: false })
-      .limit(12),
+      .limit(13),
   ]);
 
   const producto = (productoRes.data as ProductoRow | null) ?? null;
@@ -129,7 +146,9 @@ export const getProductById = cache(async (id: string): Promise<{
     };
   }
 
-  const allOthers = (relatedRes.data ?? []) as ProductoRow[];
+  const allOthers = ((relatedRes.data ?? []) as ProductoRow[]).filter(
+    (p) => p.id !== producto.id
+  );
   const related = allOthers
     .sort((a, b) => {
       const aScore =
@@ -147,3 +166,5 @@ export const getProductById = cache(async (id: string): Promise<{
     isDemoMode: false,
   };
 });
+
+export const getProductById = getProductBySlugOrId;

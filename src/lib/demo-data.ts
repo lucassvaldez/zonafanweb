@@ -47,6 +47,7 @@ export const DEMO_PRODUCTOS: ProductoRow[] = [
   {
     id: "demo-river-banda-oversize",
     nombre: "Remera Oversize Banda 1901",
+    slug: "remera-oversize-banda-1901",
     club: "river",
     tipo: "remera",
     color: "ambos",
@@ -64,6 +65,7 @@ export const DEMO_PRODUCTOS: ProductoRow[] = [
   {
     id: "demo-river-nunez-musculosa",
     nombre: "Musculosa Núñez Street",
+    slug: "musculosa-nunez-street",
     club: "river",
     tipo: "musculosa",
     color: "ambos",
@@ -76,6 +78,7 @@ export const DEMO_PRODUCTOS: ProductoRow[] = [
   {
     id: "demo-boca-ribera-oversize",
     nombre: "Remera Oversize La Ribera 1905",
+    slug: "remera-oversize-la-ribera-1905",
     club: "boca",
     tipo: "remera",
     color: "ambos",
@@ -93,6 +96,7 @@ export const DEMO_PRODUCTOS: ProductoRow[] = [
   {
     id: "demo-boca-xeneize-musculosa",
     nombre: "Musculosa Xeneize Gold",
+    slug: "musculosa-xeneize-gold",
     club: "boca",
     tipo: "musculosa",
     color: "negro",
@@ -105,6 +109,7 @@ export const DEMO_PRODUCTOS: ProductoRow[] = [
   {
     id: "demo-arg-albiceleste-oversize",
     nombre: "Remera Oversize Albiceleste III",
+    slug: "remera-oversize-albiceleste-iii",
     club: "argentina",
     tipo: "remera",
     color: "ambos",
@@ -117,6 +122,7 @@ export const DEMO_PRODUCTOS: ProductoRow[] = [
   {
     id: "demo-arg-tres-estrellas-musculosa",
     nombre: "Musculosa Tres Estrellas",
+    slug: "musculosa-tres-estrellas",
     club: "argentina",
     tipo: "musculosa",
     color: "blanco",

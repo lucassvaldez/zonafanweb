@@ -102,6 +102,7 @@ on conflict (tipo, color, talle_real) do nothing;
 create table if not exists public.productos (
   id uuid primary key default gen_random_uuid(),
   nombre text not null check (char_length(trim(nombre)) > 0),
+  slug text not null unique check (char_length(trim(slug)) > 0),
   club text not null check (club in ('river', 'boca', 'argentina')),
   tipo text not null check (tipo in ('remera', 'musculosa')),
   color text not null default 'ambos' check (color in ('negro', 'blanco', 'ambos', 'otro')),

@@ -37,6 +37,7 @@ function loadTsModule(relativePath, mocks = {}) {
 }
 
 const stock = loadTsModule("src/lib/stock.ts");
+const slug = loadTsModule("src/lib/slug.ts");
 const whatsapp = loadTsModule("src/lib/whatsapp.ts", {
   "./stock": stock,
 });
@@ -358,4 +359,45 @@ test("camiseta versión jugador ignora stock_base y usa solo talles personalizad
     ),
     "53 × 70 cm"
   );
+});
+
+test("slugifyProductName limpia tildes, ñ, símbolos y espacios", () => {
+  assert.equal(slug.slugifyProductName("Capitán Otamendi"), "capitan-otamendi");
+  assert.equal(slug.slugifyProductName("Musculosa Núñez Street!"), "musculosa-nunez-street");
+  assert.equal(slug.slugifyProductName("  Remera   1901 / 2026  "), "remera-1901-2026");
+  assert.equal(slug.slugifyProductName("!!!"), "producto");
+});
+
+test("buildUniqueSlug resuelve colisiones con sufijos numéricos", () => {
+  assert.equal(slug.buildUniqueSlug("Capitán Otamendi", []), "capitan-otamendi");
+  assert.equal(
+    slug.buildUniqueSlug("Capitán Otamendi", ["capitan-otamendi"]),
+    "capitan-otamendi-2"
+  );
+  assert.equal(
+    slug.buildUniqueSlug("Capitán Otamendi", [
+      "CAPITAN-OTAMENDI",
+      "capitan-otamendi-2",
+    ]),
+    "capitan-otamendi-3"
+  );
+});
+
+test("getProductPath e isUuid funcionan correctamente", () => {
+  assert.equal(
+    slug.getProductPath({
+      id: "a976c39a-7c43-494b-aee5-9b4a4147b704",
+      slug: "capitan-otamendi",
+    }),
+    "/productos/capitan-otamendi"
+  );
+  assert.equal(
+    slug.getProductPath({
+      id: "a976c39a-7c43-494b-aee5-9b4a4147b704",
+      slug: "",
+    }),
+    "/productos/a976c39a-7c43-494b-aee5-9b4a4147b704"
+  );
+  assert.equal(slug.isUuid("a976c39a-7c43-494b-aee5-9b4a4147b704"), true);
+  assert.equal(slug.isUuid("capitan-otamendi"), false);
 });

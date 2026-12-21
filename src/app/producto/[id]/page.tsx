@@ -1,45 +1,22 @@
-import { notFound } from "next/navigation";
-import type { Metadata } from "next";
-import { ProductDetailClient } from "@/components/ProductDetailClient";
-import { getProductById } from "@/lib/catalog-data";
+import { notFound, permanentRedirect } from "next/navigation";
+import { getProductBySlugOrId } from "@/lib/catalog-data";
+import { getProductPath } from "@/lib/slug";
 
 export const revalidate = 30;
 
-interface ProductPageProps {
+interface LegacyProductPageProps {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({
+export default async function LegacyProductRedirectPage({
   params,
-}: ProductPageProps): Promise<Metadata> {
+}: LegacyProductPageProps) {
   const { id } = await params;
-  const { producto } = await getProductById(id);
-
-  if (!producto) {
-    return { title: "Producto no encontrado — Zona Fan" };
-  }
-
-  return {
-    title: `${producto.nombre} — Zona Fan`,
-    description:
-      producto.descripcion ??
-      `Pedí ${producto.nombre} en Zona Fan (@zona.fann) por WhatsApp.`,
-  };
-}
-
-export default async function ProductPage({ params }: ProductPageProps) {
-  const { id } = await params;
-  const { producto, related, stockBase } = await getProductById(id);
+  const { producto } = await getProductBySlugOrId(id);
 
   if (!producto) {
     notFound();
   }
 
-  return (
-    <ProductDetailClient
-      producto={producto}
-      related={related}
-      stockBase={stockBase}
-    />
-  );
+  permanentRedirect(getProductPath(producto));
 }

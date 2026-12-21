@@ -30,6 +30,7 @@ export interface StockBaseRow {
 export interface ProductoRow {
   id: string;
   nombre: string;
+  slug?: string;
   club: Club;
   tipo: GarmentType;
   color: ProductColorOption;

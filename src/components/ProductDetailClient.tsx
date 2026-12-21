@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Link2,
   Package,
   Ruler,
   ShieldCheck,
@@ -20,6 +21,7 @@ import { SizeGuideModal } from "@/components/SizeGuideModal";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { copyTextToClipboard, getProductPath } from "@/lib/slug";
 import {
   CLUB_CREST_SRC,
   CLUB_LABELS,
@@ -165,6 +167,7 @@ export function ProductDetailClient({
   });
 
   const [justAdded, setJustAdded] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [openDetails, setOpenDetails] = useState(true);
   const [openShipping, setOpenShipping] = useState(true);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
@@ -221,6 +224,17 @@ export function ProductDetailClient({
     setJustAdded(true);
     openCart();
     window.setTimeout(() => setJustAdded(false), 1800);
+  }
+
+  async function handleCopyLink() {
+    const path = getProductPath(producto);
+    const url =
+      typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    }
   }
 
   return (
@@ -358,19 +372,43 @@ export function ProductDetailClient({
 
         {/* Columna derecha: Detalles y selectores */}
         <div className="flex flex-col lg:col-span-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/90 px-3 py-1 text-xs font-semibold text-white shadow-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={CLUB_CREST_SRC[producto.club]}
-                alt={`Escudo de ${CLUB_LABELS[producto.club]}`}
-                className="h-4 w-4 shrink-0 object-contain"
-              />
-              {CLUB_LABELS[producto.club]}
-            </span>
-            <span className="inline-flex items-center rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700">
-              {getProductTypeLabel(producto)}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/90 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={CLUB_CREST_SRC[producto.club]}
+                  alt={`Escudo de ${CLUB_LABELS[producto.club]}`}
+                  className="h-4 w-4 shrink-0 object-contain"
+                />
+                {CLUB_LABELS[producto.club]}
+              </span>
+              <span className="inline-flex items-center rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700">
+                {getProductTypeLabel(producto)}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+                copiedLink
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                  : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-brand"
+              }`}
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  Enlace copiado
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5" />
+                  Copiar enlace
+                </>
+              )}
+            </button>
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-neutral-950 sm:text-4xl">
@@ -670,7 +708,7 @@ export function ProductDetailClient({
               return (
                 <Link
                   key={item.id}
-                  href={`/producto/${item.id}`}
+                  href={getProductPath(item)}
                   prefetch={true}
                   className="group block"
                 >

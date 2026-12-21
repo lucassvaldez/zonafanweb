@@ -2,8 +2,9 @@
 
 import { useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight, Ruler, ShoppingBag } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Link2, Ruler, ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { copyTextToClipboard, getProductPath } from "@/lib/slug";
 import {
   CLUB_CREST_SRC,
   CLUB_SHORT_LABELS,
@@ -70,6 +71,9 @@ export function ProductCard({
   });
 
   const [justAdded, setJustAdded] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const productPath = getProductPath(producto);
 
   const colorHasStock = hasAnyStockForProductColor(
     stockBase,
@@ -140,11 +144,25 @@ export function ProductCard({
     window.setTimeout(() => setJustAdded(false), 1600);
   }
 
+  async function handleCopyLink(event: MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    const url =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${productPath}`
+        : productPath;
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    }
+  }
+
   return (
     <article className="group flex h-full flex-col rounded-2xl border border-neutral-200/90 bg-white p-2 shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition hover:shadow-[0_14px_38px_rgba(0,0,0,0.1)] sm:rounded-[28px] sm:p-3.5">
       {/* Imagen (cambia según el color seleccionado) */}
       <Link
-        href={`/producto/${producto.id}`}
+        href={productPath}
         prefetch={true}
         onContextMenu={(event) => event.preventDefault()}
         onDragStart={(event) => event.preventDefault()}
@@ -284,7 +302,7 @@ export function ProductCard({
         {/* Título + Precio */}
         <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
           <Link
-            href={`/producto/${producto.id}`}
+            href={productPath}
             prefetch={false}
             className="line-clamp-1 text-[13px] font-bold tracking-tight text-neutral-950 transition hover:text-brand sm:text-[15px]"
           >
@@ -366,29 +384,53 @@ export function ProductCard({
           </div>
         )}
 
-        {/* Botón CTA */}
-        <button
-          type="button"
-          onClick={handleAddToOrder}
-          disabled={!effectiveSize}
-          className="mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[11px] font-semibold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 sm:mt-4 sm:h-11 sm:gap-2 sm:text-xs"
-        >
-          {justAdded ? (
-            <>
+        {/* Botón CTA + Copiar enlace */}
+        <div className="mt-2.5 flex items-center gap-1.5 sm:mt-4 sm:gap-2">
+          <button
+            type="button"
+            onClick={handleAddToOrder}
+            disabled={!effectiveSize}
+            className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[11px] font-semibold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 sm:h-11 sm:gap-2 sm:text-xs"
+          >
+            {justAdded ? (
+              <>
+                <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span className="sm:hidden">Agregado</span>
+                <span className="hidden sm:inline">Agregado al pedido</span>
+              </>
+            ) : effectiveSize ? (
+              <>
+                <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span className="sm:hidden">Agregar</span>
+                <span className="hidden sm:inline">Agregar al pedido</span>
+              </>
+            ) : (
+              "Sin stock"
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            title={copiedLink ? "Enlace copiado" : "Copiar enlace"}
+            aria-label={
+              copiedLink
+                ? "Enlace copiado al portapapeles"
+                : `Copiar enlace de ${producto.nombre}`
+            }
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition sm:h-11 sm:w-11 ${
+              copiedLink
+                ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-brand"
+            }`}
+          >
+            {copiedLink ? (
               <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="sm:hidden">Agregado</span>
-              <span className="hidden sm:inline">Agregado al pedido</span>
-            </>
-          ) : effectiveSize ? (
-            <>
-              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="sm:hidden">Agregar</span>
-              <span className="hidden sm:inline">Agregar al pedido</span>
-            </>
-          ) : (
-            "Sin stock"
-          )}
-        </button>
+            ) : (
+              <Link2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            )}
+          </button>
+        </div>
       </div>
     </article>
   );

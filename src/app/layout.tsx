@@ -5,6 +5,7 @@ import { CartProvider } from "@/context/CartContext";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
@@ -12,10 +13,30 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const SITE_TITLE = "Zona Fan (@zona.fann) — Indumentaria urbana de fútbol";
+const SITE_DESCRIPTION =
+  "Catálogo de remeras oversize y musculosas a pedido de River Plate, Boca Juniors y Argentina. Pedidos directos por WhatsApp.";
+
 export const metadata: Metadata = {
-  title: "Zona Fan (@zona.fann) — Indumentaria urbana de fútbol",
-  description:
-    "Catálogo de remeras oversize y musculosas a pedido de River Plate, Boca Juniors y Argentina. Pedidos directos por WhatsApp.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_AR",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
   icons: {
     icon: "/brand/img/logo.svg",
   },

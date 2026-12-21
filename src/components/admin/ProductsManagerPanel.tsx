@@ -15,8 +15,16 @@ import {
   ArrowLeft,
   ArrowRight,
   Images,
+  Link2,
+  Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  buildUniqueSlug,
+  copyTextToClipboard,
+  getProductPath,
+  slugifyProductName,
+} from "@/lib/slug";
 import {
   applyBrandWatermark,
   type WatermarkMode,
@@ -57,6 +65,7 @@ type GalleryItem =
 interface FormState {
   id: string | null;
   nombre: string;
+  slug: string;
   club: Club;
   tipo: GarmentType;
   color: ProductColorOption;
@@ -77,6 +86,7 @@ interface CustomSizeDraft {
 const EMPTY_FORM: FormState = {
   id: null,
   nombre: "",
+  slug: "",
   club: "river",
   tipo: "remera",
   color: "ambos",
@@ -125,6 +135,8 @@ export function ProductsManagerPanel({
   const [watermarkMode, setWatermarkMode] = useState<WatermarkMode>("corner");
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+  const [copiedProductId, setCopiedProductId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -167,6 +179,7 @@ export function ProductsManagerPanel({
     setBlancoGallery([]);
     setOtroGallery([]);
     setCustomSizes([]);
+    setSlugManuallyEdited(false);
     if (negroInputRef.current) negroInputRef.current.value = "";
     if (blancoInputRef.current) blancoInputRef.current.value = "";
     if (otroInputRef.current) otroInputRef.current.value = "";
@@ -201,6 +214,7 @@ export function ProductsManagerPanel({
     setForm({
       id: producto.id,
       nombre: producto.nombre,
+      slug: producto.slug ?? slugifyProductName(producto.nombre),
       club: producto.club,
       tipo: producto.tipo,
       color: producto.color,
@@ -210,6 +224,7 @@ export function ProductsManagerPanel({
       descripcion: producto.descripcion ?? "",
       activo: producto.activo,
     });
+    setSlugManuallyEdited(true);
     setNegroGallery(nextNegro);
     setBlancoGallery(nextBlanco);
     setOtroGallery(nextOtro);
@@ -556,8 +571,17 @@ export function ProductsManagerPanel({
         new Set([...negroRes.urls, ...blancoRes.urls, ...otroRes.urls])
       );
 
+      const existingSlugs = products
+        .filter((p) => p.id !== form.id)
+        .map((p) => p.slug ?? "");
+      const finalSlug = buildUniqueSlug(
+        form.slug.trim() || cleanName,
+        existingSlugs
+      );
+
       const payload = {
         nombre: cleanName,
+        slug: finalSlug,
         club: form.club,
         tipo: form.tipo,
         color: finalColor,
@@ -586,7 +610,10 @@ export function ProductsManagerPanel({
         if (error) {
           setFeedback({
             type: "error",
-            text: `No se pudo guardar los cambios: ${error.message}`,
+            text:
+              error.code === "23505"
+                ? "Ya existe otro producto con ese enlace. Probá cambiando el texto del enlace."
+                : `No se pudo guardar los cambios: ${error.message}`,
           });
           return;
         }
@@ -611,7 +638,10 @@ export function ProductsManagerPanel({
         if (error) {
           setFeedback({
             type: "error",
-            text: `No se pudo crear el producto: ${error.message}`,
+            text:
+              error.code === "23505"
+                ? "Ya existe otro producto con ese enlace. Probá cambiando el texto del enlace."
+                : `No se pudo crear el producto: ${error.message}`,
           });
           return;
         }
@@ -712,6 +742,19 @@ export function ProductsManagerPanel({
       });
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleCopyProductLink(producto: ProductoRow) {
+    const path = getProductPath(producto);
+    const url =
+      typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      setCopiedProductId(producto.id);
+      window.setTimeout(() => {
+        setCopiedProductId((curr) => (curr === producto.id ? null : curr));
+      }, 2000);
     }
   }
 
@@ -923,10 +966,50 @@ export function ProductsManagerPanel({
                 type="text"
                 required
                 value={form.nombre}
-                onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                onChange={(e) => {
+                  const nextName = e.target.value;
+                  setForm((prev) => ({
+                    ...prev,
+                    nombre: nextName,
+                    slug:
+                      !prev.id && !slugManuallyEdited
+                        ? nextName.trim()
+                          ? slugifyProductName(nextName)
+                          : ""
+                        : prev.slug,
+                  }));
+                }}
                 placeholder="Ej: Remera Oversize Banda 1901"
                 className="h-10 w-full rounded-full border border-neutral-200 bg-neutral-50 px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:bg-white focus:outline-none"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="prod-slug"
+                className="mb-1.5 block text-xs font-semibold text-neutral-700"
+              >
+                Enlace del producto
+              </label>
+              <div className="flex h-10 items-center overflow-hidden rounded-full border border-neutral-200 bg-neutral-50 focus-within:border-brand focus-within:bg-white">
+                <span className="shrink-0 pl-4 pr-1 text-xs font-medium text-neutral-400">
+                  /productos/
+                </span>
+                <input
+                  id="prod-slug"
+                  type="text"
+                  value={form.slug}
+                  onChange={(e) => {
+                    setSlugManuallyEdited(true);
+                    setForm({ ...form, slug: e.target.value });
+                  }}
+                  placeholder="se-genera-del-titulo"
+                  className="h-full w-full bg-transparent pr-4 text-xs font-medium text-neutral-950 placeholder:text-neutral-400 focus:outline-none"
+                />
+              </div>
+              <p className="mt-1 pl-1 text-[11px] text-neutral-500">
+                Se genera automático desde el título. Podés editarlo si querés.
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -1448,10 +1531,43 @@ export function ProductsManagerPanel({
                         <p className="mt-0.5 text-xs font-medium text-neutral-700">
                           {priceLabel ?? "Sin precio (A pedido)"}
                         </p>
+                        {producto.slug && (
+                          <p className="mt-0.5 truncate text-[11px] text-neutral-400">
+                            /productos/{producto.slug}
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5 sm:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyProductLink(producto)}
+                        title={
+                          copiedProductId === producto.id
+                            ? "Enlace copiado"
+                            : `Copiar ${getProductPath(producto)}`
+                        }
+                        aria-label={`Copiar enlace de ${producto.nombre}`}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition ${
+                          copiedProductId === producto.id
+                            ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                            : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-brand"
+                        }`}
+                      >
+                        {copiedProductId === producto.id ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Copiado</span>
+                          </>
+                        ) : (
+                          <>
+                            <Link2 className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Copiar link</span>
+                          </>
+                        )}
+                      </button>
+
                       <button
                         type="button"
                         disabled={isBusy}
