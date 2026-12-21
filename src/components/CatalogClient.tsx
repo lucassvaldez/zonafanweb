@@ -9,7 +9,7 @@ import { CLUB_CREST_SRC, normalizeCustomSizes } from "@/lib/stock";
 import type { Club, GarmentType, ProductoRow, StockBaseRow } from "@/types/database";
 
 type ClubFilter = "todos" | Club;
-type TipoFilter = "todos" | GarmentType;
+type TipoFilter = "todos" | GarmentType | "camiseta";
 
 interface CatalogClientProps {
   productos: readonly ProductoRow[];
@@ -34,6 +34,7 @@ const TIPO_TABS: readonly { value: TipoFilter; label: string }[] = [
   { value: "todos", label: "Todas" },
   { value: "remera", label: "Remera oversize" },
   { value: "musculosa", label: "Musculosa" },
+  { value: "camiseta", label: "Camiseta" },
 ];
 
 export function CatalogClient({
@@ -57,7 +58,11 @@ export function CatalogClient({
     const query = search.trim().toLowerCase();
     return productos.filter((producto) => {
       if (club !== "todos" && producto.club !== club) return false;
-      if (tipo !== "todos" && producto.tipo !== tipo) return false;
+      if (tipo === "camiseta") {
+        if (!producto.es_camiseta_jugador) return false;
+      } else if (tipo !== "todos") {
+        if (producto.es_camiseta_jugador || producto.tipo !== tipo) return false;
+      }
       if (query && !producto.nombre.toLowerCase().includes(query)) return false;
       return true;
     });
@@ -178,6 +183,7 @@ export function CatalogClient({
               <option value="todos">Prenda: Todas</option>
               <option value="remera">Remera oversize</option>
               <option value="musculosa">Musculosa</option>
+              <option value="camiseta">Camiseta</option>
             </select>
             <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-neutral-500" />
           </div>
@@ -242,7 +248,7 @@ export function CatalogClient({
 
           {/* Filtro Tipo */}
           <div
-            className="flex items-center gap-1.5"
+            className="flex flex-wrap items-center gap-1.5"
             role="group"
             aria-label="Filtrar por tipo de prenda"
           >

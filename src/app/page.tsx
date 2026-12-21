@@ -8,8 +8,14 @@ interface HomePageProps {
   searchParams: Promise<{ club?: string; tipo?: string }>;
 }
 
+type TipoFilter = "todos" | GarmentType | "camiseta";
+
 const VALID_CLUBS = new Set<Club>(["river", "boca", "argentina"]);
-const VALID_TIPOS = new Set<GarmentType>(["remera", "musculosa"]);
+const VALID_TIPOS = new Set<Exclude<TipoFilter, "todos">>([
+  "remera",
+  "musculosa",
+  "camiseta",
+]);
 
 export default async function HomePage({ searchParams }: HomePageProps) {
   const [params, data] = await Promise.all([
@@ -22,9 +28,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       ? (params.club as Club)
       : "todos";
 
-  const initialTipo =
-    params.tipo && VALID_TIPOS.has(params.tipo as GarmentType)
-      ? (params.tipo as GarmentType)
+  const initialTipo: TipoFilter =
+    params.tipo && VALID_TIPOS.has(params.tipo as Exclude<TipoFilter, "todos">)
+      ? (params.tipo as Exclude<TipoFilter, "todos">)
       : "todos";
 
   return (

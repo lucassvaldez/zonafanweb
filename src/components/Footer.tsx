@@ -61,6 +61,11 @@ export function Footer() {
                   Musculosas
                 </Link>
               </li>
+              <li>
+                <Link href="/?tipo=camiseta" prefetch={false} className="transition hover:text-brand">
+                  Camisetas
+                </Link>
+              </li>
             </ul>
           </div>
 
