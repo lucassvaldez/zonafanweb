@@ -84,8 +84,8 @@ export default function OpenGraphImage() {
                 color: "#d4d4d8",
               }}
             >
-              Remeras oversize, musculosas y camisetas · River Plate y Boca
-              Juniors · Envíos a todo el país
+              Remeras oversize, musculosas y camisetas · River Plate, Boca
+              Juniors y Argentina · Envíos a todo el país
             </div>
           </div>
 

@@ -8,7 +8,7 @@ interface HomePageProps {
   searchParams: Promise<{ club?: string; tipo?: string }>;
 }
 
-const VALID_CLUBS = new Set<Club>(["river", "boca"]);
+const VALID_CLUBS = new Set<Club>(["river", "boca", "argentina"]);
 const VALID_TIPOS = new Set<GarmentType>(["remera", "musculosa"]);
 
 export default async function HomePage({ searchParams }: HomePageProps) {

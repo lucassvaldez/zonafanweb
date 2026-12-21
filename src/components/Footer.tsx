@@ -46,11 +46,10 @@ export function Footer() {
                   Boca Juniors
                 </Link>
               </li>
-              <li className="flex items-center gap-2 text-neutral-400">
-                <span>Argentina</span>
-                <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
-                  Próximamente
-                </span>
+              <li>
+                <Link href="/?club=argentina" prefetch={false} className="transition hover:text-brand">
+                  Argentina
+                </Link>
               </li>
               <li>
                 <Link href="/?tipo=remera" prefetch={false} className="transition hover:text-brand">

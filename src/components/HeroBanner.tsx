@@ -16,7 +16,7 @@ const CLUB_CARDS: readonly {
   shortTitle: string;
   subtitle: string;
   crestSrc: string;
-  comingSoon?: boolean;
+  wideDesktop?: boolean;
 }[] = [
   {
     club: "river",
@@ -36,9 +36,9 @@ const CLUB_CARDS: readonly {
     club: "argentina",
     title: "Argentina",
     shortTitle: "Argentina",
-    subtitle: "Próximamente",
+    subtitle: "Remeras oversize & musculosas",
     crestSrc: "/brand/img/argentina.svg",
-    comingSoon: true,
+    wideDesktop: true,
   },
 ];
 
@@ -145,29 +145,38 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
         <div className="lg:col-span-5">
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-2.5">
             {CLUB_CARDS.map((card) =>
-              card.comingSoon ? (
+              card.wideDesktop ? (
                 <button
                   key={card.club}
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  aria-label={`${card.title} próximamente`}
-                  className="flex h-11 w-full cursor-not-allowed flex-row items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-neutral-950/45 px-2 opacity-80 backdrop-blur-md sm:col-span-2 sm:h-auto sm:justify-between sm:gap-2 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-left"
+                  onClick={() => handleClubClick(card.club)}
+                  aria-label={`Ver modelos de ${card.title}`}
+                  className="group flex h-11 w-full flex-row items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-neutral-950/55 px-2 text-left backdrop-blur-md transition hover:border-brand/60 hover:bg-neutral-950/70 sm:col-span-2 sm:h-auto sm:justify-between sm:gap-2 sm:rounded-2xl sm:px-4 sm:py-3"
                 >
                   <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={card.crestSrc}
                       alt={`Escudo de ${card.title}`}
-                      className="h-5 w-5 shrink-0 object-contain opacity-75 sm:h-8 sm:w-8 sm:opacity-80"
+                      className="h-6 w-6 shrink-0 object-contain transition duration-300 group-hover:scale-105 sm:h-9 sm:w-9"
                     />
-                    <p className="hidden truncate text-sm font-semibold text-neutral-200 sm:block">
-                      {card.title}
-                    </p>
+                    <div className="hidden min-w-0 sm:block">
+                      <p className="truncate text-sm font-semibold leading-tight text-white">
+                        {card.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-neutral-400">
+                        {card.subtitle}
+                      </p>
+                    </div>
                   </div>
-                  <span className="shrink-0 rounded-full border border-brand/40 bg-brand/15 px-1.5 py-0.5 text-[8.5px] font-semibold tracking-wide text-[#7cd4f5] uppercase sm:px-3 sm:py-1 sm:text-[10px]">
-                    <span className="sm:hidden">Próx.</span>
-                    <span className="hidden sm:inline">Próximamente</span>
+                  {/* Etiqueta compacta mobile: "Ver" + flechita */}
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-white sm:hidden">
+                    Ver
+                    <ArrowUpRight className="h-3 w-3 text-brand" />
+                  </span>
+                  {/* Flecha circular desktop */}
+                  <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-200 transition group-hover:border-brand group-hover:bg-brand group-hover:text-white sm:flex">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </button>
               ) : (

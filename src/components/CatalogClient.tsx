@@ -23,12 +23,11 @@ interface CatalogClientProps {
 const CLUB_TABS: readonly {
   value: ClubFilter;
   label: string;
-  disabled?: boolean;
 }[] = [
   { value: "todos", label: "Todos" },
   { value: "river", label: "River" },
   { value: "boca", label: "Boca" },
-  { value: "argentina", label: "Argentina", disabled: true },
+  { value: "argentina", label: "Argentina" },
 ];
 
 const TIPO_TABS: readonly { value: TipoFilter; label: string }[] = [
@@ -160,9 +159,7 @@ export function CatalogClient({
               <option value="todos">Club: Todos</option>
               <option value="river">River Plate</option>
               <option value="boca">Boca Juniors</option>
-              <option value="argentina" disabled>
-                Argentina (Próx.)
-              </option>
+              <option value="argentina">Argentina</option>
             </select>
             <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-neutral-500" />
           </div>
@@ -198,31 +195,6 @@ export function CatalogClient({
               const active = club === tab.value;
               const crestSrc =
                 tab.value !== "todos" ? CLUB_CREST_SRC[tab.value] : null;
-
-              if (tab.disabled) {
-                return (
-                  <button
-                    key={tab.value}
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    className="inline-flex h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-full border border-neutral-800/60 bg-neutral-950/60 px-3.5 text-xs font-medium text-neutral-400"
-                  >
-                    {crestSrc && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={crestSrc}
-                        alt={`Escudo de ${tab.label}`}
-                        className="h-3.5 w-3.5 shrink-0 object-contain opacity-75"
-                      />
-                    )}
-                    <span>{tab.label}</span>
-                    <span className="rounded-full bg-brand/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#7cd4f5] uppercase">
-                      Próx.
-                    </span>
-                  </button>
-                );
-              }
 
               if (crestSrc) {
                 return (
