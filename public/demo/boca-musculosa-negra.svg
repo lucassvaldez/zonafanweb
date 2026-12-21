@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <rect width="800" height="1000" fill="#F4F4F5"/>
+  <rect x="44" y="44" width="186" height="36" rx="18" fill="#111111"/>
+  <text x="137" y="67" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#FFFFFF" text-anchor="middle">BOCA JUNIORS</text>
+  <!-- Tank top / Musculosa silhouette -->
+  <g transform="translate(0, 35)">
+    <path d="M265 170 L315 170 Q400 285 485 170 L535 170 C545 275 595 340 605 390 L585 785 L215 785 L195 390 C205 340 255 275 265 170 Z" fill="#141414"/>
+    <path d="M315 170 Q400 285 485 170" stroke="#27272A" stroke-width="8" fill="none"/>
+    <!-- Minimalist Boca emblem -->
+    <rect x="290" y="345" width="220" height="3" fill="#FACC15"/>
+    <text x="400" y="405" font-family="Arial, sans-serif" font-size="40" font-weight="900" letter-spacing="6" fill="#FFFFFF" text-anchor="middle">XENEIZE</text>
+    <text x="400" y="445" font-family="Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="7" fill="#FACC15" text-anchor="middle">BLUE &amp; GOLD</text>
+    <rect x="290" y="468" width="220" height="3" fill="#FACC15"/>
+    <text x="400" y="720" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="5" fill="#71717A" text-anchor="middle">ZF // @ZONA.FANN</text>
+  </g>
+  <text x="400" y="925" font-family="Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="3" fill="#71717A" text-anchor="middle">IMAGEN DE MUESTRA</text>
+</svg>

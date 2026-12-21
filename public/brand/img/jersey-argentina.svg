@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <clipPath id="arg-shirt-clip">
+      <path d="M40 16 L18 28 L7 53 L25 61 L33 44 L33 104 L87 104 L87 44 L95 61 L113 53 L102 28 L80 16 Q60 28 40 16 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Base remera albiceleste -->
+  <g clip-path="url(#arg-shirt-clip)">
+    <rect x="0" y="0" width="120" height="120" fill="#FAFAFA"/>
+    <!-- 3 bastones verticales celestes -->
+    <rect x="33" y="10" width="11" height="98" fill="#5CC2F2"/>
+    <rect x="54.5" y="10" width="11" height="98" fill="#5CC2F2"/>
+    <rect x="76" y="10" width="11" height="98" fill="#5CC2F2"/>
+    <!-- Sombra suave lateral -->
+    <rect x="81" y="42" width="10" height="66" fill="#0F172A" opacity="0.1"/>
+    <!-- Detalle celeste/oscuro en puños -->
+    <polygon points="7,53 25,61 27,57 9,49" fill="#0F172A"/>
+    <polygon points="95,61 113,53 111,49 93,57" fill="#0F172A"/>
+  </g>
+
+  <!-- Cuello interior y borde rib -->
+  <path d="M40 16 Q60 28 80 16 Q72 11 60 11 Q48 11 40 16 Z" fill="#E4E4E7"/>
+  <path d="M40 16 Q60 28 80 16" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- Contorno limpio -->
+  <path d="M40 16 L18 28 L7 53 L25 61 L33 44 L33 104 L87 104 L87 44 L95 61 L113 53 L102 28 L80 16 Q60 28 40 16 Z" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

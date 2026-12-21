@@ -1,0 +1,186 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import ts from "typescript";
+
+const projectRoot = process.cwd();
+
+function loadTsModule(relativePath, mocks = {}) {
+  const fullPath = path.join(projectRoot, relativePath);
+  const source = fs.readFileSync(fullPath, "utf8");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+    fileName: fullPath,
+  });
+
+  const mod = { exports: {} };
+  const context = {
+    module: mod,
+    exports: mod.exports,
+    require: (id) => {
+      if (id in mocks) return mocks[id];
+      throw new Error(`Unexpected require: ${id}`);
+    },
+    process: { env: {} },
+    Intl,
+    encodeURIComponent,
+  };
+
+  vm.runInNewContext(outputText, context, { filename: fullPath });
+  return mod.exports;
+}
+
+const stock = loadTsModule("src/lib/stock.ts");
+const whatsapp = loadTsModule("src/lib/whatsapp.ts", {
+  "./stock": stock,
+});
+
+function createBaseStock() {
+  return [
+    { id: "1", tipo: "remera", color: "negro", talle_real: "S", disponible: true },
+    { id: "2", tipo: "remera", color: "negro", talle_real: "M", disponible: true },
+    { id: "3", tipo: "remera", color: "negro", talle_real: "L", disponible: true },
+    { id: "4", tipo: "remera", color: "negro", talle_real: "XL", disponible: true },
+    { id: "5", tipo: "remera", color: "negro", talle_real: "2XL", disponible: false },
+    { id: "6", tipo: "remera", color: "blanco", talle_real: "S", disponible: true },
+    { id: "7", tipo: "remera", color: "blanco", talle_real: "M", disponible: true },
+    { id: "8", tipo: "remera", color: "blanco", talle_real: "L", disponible: true },
+    { id: "9", tipo: "remera", color: "blanco", talle_real: "XL", disponible: true },
+    { id: "10", tipo: "remera", color: "blanco", talle_real: "2XL", disponible: true },
+    { id: "11", tipo: "musculosa", color: "negro", talle_real: "S", disponible: false },
+    { id: "12", tipo: "musculosa", color: "negro", talle_real: "M", disponible: true },
+    { id: "13", tipo: "musculosa", color: "negro", talle_real: "L", disponible: true },
+    { id: "14", tipo: "musculosa", color: "negro", talle_real: "XL", disponible: true },
+    { id: "15", tipo: "musculosa", color: "negro", talle_real: "2XL", disponible: true },
+    { id: "16", tipo: "musculosa", color: "blanco", talle_real: "S", disponible: true },
+    { id: "17", tipo: "musculosa", color: "blanco", talle_real: "M", disponible: true },
+    { id: "18", tipo: "musculosa", color: "blanco", talle_real: "L", disponible: true },
+    { id: "19", tipo: "musculosa", color: "blanco", talle_real: "XL", disponible: true },
+    { id: "20", tipo: "musculosa", color: "blanco", talle_real: "2XL", disponible: false },
+  ];
+}
+
+test("mapeo de talles visibles a talle real base (S a 2XL en ambos tipos)", () => {
+  assert.deepEqual(Array.from(stock.getVisibleSizesForType("remera")), ["S", "M", "L", "XL", "2XL"]);
+  assert.deepEqual(Array.from(stock.getVisibleSizesForType("musculosa")), ["S", "M", "L", "XL", "2XL"]);
+
+  for (const tipo of ["remera", "musculosa"]) {
+    for (const size of ["S", "M", "L", "XL", "2XL"]) {
+      assert.equal(stock.mapVisibleSizeToRealSize(tipo, size), size);
+    }
+  }
+});
+
+test("apagar un talle base deshabilita automáticamente las prendas correspondientes", () => {
+  const rows = createBaseStock();
+
+  // Remera negra 2XL apagada, L encendida, blanca 2XL encendida
+  assert.equal(stock.isVariantInStock(rows, "remera", "negro", "2XL"), false);
+  assert.equal(stock.isVariantInStock(rows, "remera", "negro", "L"), true);
+  assert.equal(stock.isVariantInStock(rows, "remera", "blanco", "2XL"), true);
+
+  // Musculosa negra S apagada, M..2XL activos; blanca 2XL apagada, S..XL activos
+  assert.equal(stock.isVariantInStock(rows, "musculosa", "negro", "S"), false);
+  assert.equal(stock.isVariantInStock(rows, "musculosa", "negro", "M"), true);
+  assert.equal(stock.isVariantInStock(rows, "musculosa", "negro", "2XL"), true);
+  assert.equal(stock.isVariantInStock(rows, "musculosa", "blanco", "S"), true);
+  assert.equal(stock.isVariantInStock(rows, "musculosa", "blanco", "2XL"), false);
+});
+
+test("normalización de número de WhatsApp", () => {
+  assert.equal(whatsapp.normalizeWhatsAppNumber("++5493625189324"), "5493625189324");
+  assert.equal(whatsapp.normalizeWhatsAppNumber("+54 9 362 518-9324"), "5493625189324");
+  assert.equal(whatsapp.normalizeWhatsAppNumber(""), "5493625189324");
+});
+
+test("formato exacto del mensaje y URL de WhatsApp", () => {
+  const items = [
+    {
+      key: "p1__negro__L",
+      productoId: "p1",
+      nombre: "Remera Oversize Banda 1901",
+      club: "river",
+      tipo: "remera",
+      color: "negro",
+      talleVisible: "L",
+      talleReal: "L",
+      imagenUrl: "/demo/river-remera-negra.svg",
+      precio: null,
+      cantidad: 1,
+    },
+    {
+      key: "p2__blanco__M",
+      productoId: "p2",
+      nombre: "Musculosa Núñez Street",
+      club: "river",
+      tipo: "musculosa",
+      color: "blanco",
+      talleVisible: "M",
+      talleReal: "M",
+      imagenUrl: "/demo/river-musculosa-blanca.svg",
+      precio: null,
+      cantidad: 1,
+    },
+    {
+      key: "p3__negro__XL",
+      productoId: "p3",
+      nombre: "Musculosa Xeneize Gold",
+      club: "boca",
+      tipo: "musculosa",
+      color: "negro",
+      talleVisible: "XL",
+      talleReal: "XL",
+      imagenUrl: "/demo/boca-musculosa-negra.svg",
+      precio: null,
+      cantidad: 2,
+    },
+  ];
+
+  const expectedMessage = [
+    "Hola! Quiero hacer este pedido:",
+    "",
+    "• Remera Oversize Banda 1901 - Talle L - Color negro",
+    "• Musculosa Núñez Street - Talle M - Color blanco",
+    "• Musculosa Xeneize Gold - Talle XL - Color negro x2",
+  ].join("\n");
+
+  const actualMessage = whatsapp.formatWhatsAppOrderMessage(items);
+  assert.equal(actualMessage, expectedMessage);
+
+  const url = whatsapp.buildWhatsAppOrderUrl(items, "++5493625189324");
+  assert.equal(
+    url,
+    `https://wa.me/5493625189324?text=${encodeURIComponent(expectedMessage)}`
+  );
+});
+
+test("getProductImages resuelve portada única, galería frente/espalda y deduplicación", () => {
+  assert.deepEqual(
+    Array.from(stock.getProductImages({ imagen_url: "https://cdn/frente.jpg", imagenes_urls: null })),
+    ["https://cdn/frente.jpg"]
+  );
+  assert.deepEqual(
+    Array.from(
+      stock.getProductImages({
+        imagen_url: "https://cdn/frente.jpg",
+        imagenes_urls: ["https://cdn/frente.jpg", "https://cdn/espalda.jpg", "https://cdn/frente.jpg"],
+      })
+    ),
+    ["https://cdn/frente.jpg", "https://cdn/espalda.jpg"]
+  );
+  assert.deepEqual(
+    Array.from(
+      stock.getProductImages({
+        imagen_url: "https://cdn/portada.jpg",
+        imagenes_urls: ["https://cdn/espalda.jpg"],
+      })
+    ),
+    ["https://cdn/portada.jpg", "https://cdn/espalda.jpg"]
+  );
+});

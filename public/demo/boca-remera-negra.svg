@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <rect width="800" height="1000" fill="#F4F4F5"/>
+  <rect x="44" y="44" width="186" height="36" rx="18" fill="#111111"/>
+  <text x="137" y="67" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#FFFFFF" text-anchor="middle">BOCA JUNIORS</text>
+  <!-- Oversize T-shirt silhouette -->
+  <g transform="translate(0, 30)">
+    <path d="M270 185 L155 245 L105 405 L210 445 L245 350 L245 785 L555 785 L555 350 L590 445 L695 405 L645 245 L530 185 Q400 245 270 185 Z" fill="#141414"/>
+    <path d="M270 185 Q400 250 530 185 Q505 162 400 162 Q295 162 270 185 Z" fill="#262626"/>
+    <!-- Minimalist Boca band -->
+    <rect x="245" y="420" width="310" height="72" fill="#FACC15"/>
+    <text x="400" y="467" font-family="Arial, sans-serif" font-size="32" font-weight="900" letter-spacing="8" fill="#111827" text-anchor="middle">1905</text>
+    <text x="400" y="395" font-family="Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="6" fill="#FFFFFF" text-anchor="middle">LA RIBERA</text>
+    <text x="400" y="528" font-family="Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="5" fill="#A1A1AA" text-anchor="middle">ZONA FAN DROP</text>
+  </g>
+  <text x="400" y="925" font-family="Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="3" fill="#71717A" text-anchor="middle">IMAGEN DE MUESTRA</text>
+</svg>

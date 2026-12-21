@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <clipPath id="boca-shirt-clip">
+      <path d="M40 16 L18 28 L7 53 L25 61 L33 44 L33 104 L87 104 L87 44 L95 61 L113 53 L102 28 L80 16 Q60 28 40 16 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Base remera azul Boca -->
+  <g clip-path="url(#boca-shirt-clip)">
+    <rect x="0" y="0" width="120" height="120" fill="#102D6E"/>
+    <!-- Sombra suave lateral para volumen -->
+    <rect x="81" y="42" width="10" height="66" fill="#0B1F4E" opacity="0.5"/>
+    <rect x="29" y="42" width="8" height="66" fill="#0B1F4E" opacity="0.3"/>
+    <!-- Franja horizontal amarilla al pecho -->
+    <rect x="28" y="48" width="64" height="22" fill="#FACC15"/>
+    <!-- Detalle fino amarillo en puños -->
+    <polygon points="7,53 25,61 27,57 9,49" fill="#FACC15"/>
+    <polygon points="95,61 113,53 111,49 93,57" fill="#FACC15"/>
+  </g>
+
+  <!-- Cuello interior y borde rib amarillo -->
+  <path d="M40 16 Q60 28 80 16 Q72 11 60 11 Q48 11 40 16 Z" fill="#0A1E4A"/>
+  <path d="M40 16 Q60 28 80 16" stroke="#FACC15" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- Contorno limpio -->
+  <path d="M40 16 L18 28 L7 53 L25 61 L33 44 L33 104 L87 104 L87 44 L95 61 L113 53 L102 28 L80 16 Q60 28 40 16 Z" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

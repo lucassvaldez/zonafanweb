@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <rect width="800" height="1000" fill="#F4F4F5"/>
+  <rect x="44" y="44" width="166" height="36" rx="18" fill="#111111"/>
+  <text x="127" y="67" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#FFFFFF" text-anchor="middle">ARGENTINA</text>
+  <!-- Oversize T-shirt silhouette -->
+  <g transform="translate(0, 30)">
+    <path d="M270 185 L155 245 L105 405 L210 445 L245 350 L245 785 L555 785 L555 350 L590 445 L695 405 L645 245 L530 185 Q400 245 270 185 Z" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="4"/>
+    <path d="M270 185 Q400 250 530 185" stroke="#E4E4E7" stroke-width="6" fill="none"/>
+    <!-- Sky blue minimal vertical bars -->
+    <rect x="330" y="340" width="22" height="165" fill="#7DD3FC"/>
+    <rect x="389" y="340" width="22" height="165" fill="#38BDF8"/>
+    <rect x="448" y="340" width="22" height="165" fill="#7DD3FC"/>
+    <circle cx="400" cy="422" r="24" fill="#FFFFFF" stroke="#EAB308" stroke-width="4"/>
+    <text x="400" y="548" font-family="Arial, sans-serif" font-size="22" font-weight="900" letter-spacing="7" fill="#111111" text-anchor="middle">ALBICELESTE</text>
+    <text x="400" y="576" font-family="Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="5" fill="#71717A" text-anchor="middle">★ ★ ★</text>
+  </g>
+  <text x="400" y="925" font-family="Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="3" fill="#71717A" text-anchor="middle">IMAGEN DE MUESTRA</text>
+</svg>
