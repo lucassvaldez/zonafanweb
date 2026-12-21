@@ -142,12 +142,13 @@ alter table public.productos enable row level security;
 grant select on public.stock_base, public.productos to anon, authenticated;
 grant insert, update, delete on public.stock_base, public.productos to authenticated;
 
--- NOTA DE SEGURIDAD:
--- Estas políticas permiten escribir a cualquier usuario `authenticated`.
--- Asegurate de DESACTIVAR los registros públicos (signups) en Supabase Auth
--- para que únicamente tu cuenta de administrador pueda iniciar sesión.
--- Si alguna vez habilitás otros usuarios autenticados, reemplazá `using (true)`
--- por: `using (auth.jwt() ->> 'email' = 'tu-admin@dominio.com')`.
+-- NOTA DE SEGURIDAD (DEFENSA EN PROFUNDIDAD):
+-- Estas políticas base permiten escribir a usuarios `authenticated`.
+-- 1. DESACTIVÁ los registros públicos (signups) en Supabase Auth.
+-- 2. En producción, reemplazá `using (true)` / `with check (true)` en las
+--    políticas de escritura (y `productos_select_admin_todos`) por:
+--    `(select auth.uid()) = '<TU_ADMIN_UID>'::uuid`
+--    para que únicamente tu cuenta administradora pueda modificar tablas y Storage.
 
 -- Políticas para public.stock_base
 drop policy if exists "stock_base_select_public" on public.stock_base;
@@ -220,9 +221,18 @@ create policy "productos_delete_admin"
 -- 5. Storage Bucket público: `productos`
 --    Lectura pública de imágenes; subida/edición/borrado solo admin autenticado.
 -- -----------------------------------------------------------------------------
-insert into storage.buckets (id, name, public)
-values ('productos', 'productos', true)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'productos',
+  'productos',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/avif']
+)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "storage_productos_select_public" on storage.objects;
 create policy "storage_productos_select_public"
