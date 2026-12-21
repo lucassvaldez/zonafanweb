@@ -2,6 +2,7 @@ import type {
   Club,
   GarmentColor,
   GarmentType,
+  ProductColorImages,
   ProductColorOption,
   ProductoRow,
   RealSize,
@@ -21,6 +22,12 @@ export const CLUB_SHORT_LABELS: Record<Club, string> = {
   river: "River",
   boca: "Boca",
   argentina: "Argentina",
+};
+
+export const CLUB_CREST_SRC: Record<Club, string> = {
+  river: "/brand/img/river.svg",
+  boca: "/brand/img/boca.svg",
+  argentina: "/brand/img/argentina.svg",
 };
 
 export const TIPO_LABELS: Record<GarmentType, string> = {
@@ -102,8 +109,22 @@ export function mapVisibleSizeToRealSize(
 }
 
 export function getAvailableColorsForProduct(
-  productColor: ProductColorOption
+  productColor: ProductColorOption,
+  imagenesPorColor?: ProductColorImages | null
 ): readonly GarmentColor[] {
+  const hasNegro = normalizeUrlList(imagenesPorColor?.negro).length > 0;
+  const hasBlanco = normalizeUrlList(imagenesPorColor?.blanco).length > 0;
+
+  // Si el producto tiene fotos cargadas por color, la disponibilidad de cada color
+  // depende directamente de si tiene fotos subidas.
+  if (hasNegro || hasBlanco) {
+    const colors: GarmentColor[] = [];
+    if (hasNegro) colors.push("negro");
+    if (hasBlanco) colors.push("blanco");
+    return colors;
+  }
+
+  // Fallback para productos cargados antes de tener fotos por color
   if (productColor === "ambos") {
     return ["negro", "blanco"];
   }
@@ -144,30 +165,58 @@ export function hasAnyStockForColor(
 
 export function hasAnyStockForProduct(
   stockRows: readonly StockBaseRow[],
-  producto: Pick<ProductoRow, "tipo" | "color">
+  producto: Pick<ProductoRow, "tipo" | "color" | "imagenes_por_color">
 ): boolean {
-  return getAvailableColorsForProduct(producto.color).some((color) =>
-    hasAnyStockForColor(stockRows, producto.tipo, color)
-  );
+  return getAvailableColorsForProduct(
+    producto.color,
+    producto.imagenes_por_color
+  ).some((color) => hasAnyStockForColor(stockRows, producto.tipo, color));
+}
+
+function normalizeUrlList(urls?: readonly string[] | null): string[] {
+  if (!Array.isArray(urls)) return [];
+  return Array.from(new Set(urls.map((url) => url.trim()).filter(Boolean)));
 }
 
 export function getProductImages(
-  producto: Pick<ProductoRow, "imagen_url" | "imagenes_urls">
+  producto: Pick<ProductoRow, "imagen_url" | "imagenes_urls" | "imagenes_por_color">
 ): string[] {
-  const fromGallery = Array.isArray(producto.imagenes_urls)
-    ? producto.imagenes_urls.map((url) => url.trim()).filter(Boolean)
-    : [];
+  const fromGallery = normalizeUrlList(producto.imagenes_urls);
   const main = producto.imagen_url?.trim() ?? "";
 
   if (fromGallery.length > 0) {
-    const deduped = Array.from(new Set(fromGallery));
-    if (main && !deduped.includes(main)) {
-      return [main, ...deduped];
+    if (main && !fromGallery.includes(main)) {
+      return [main, ...fromGallery];
     }
-    return deduped;
+    return fromGallery;
+  }
+
+  const fromByColor = normalizeUrlList([
+    ...(producto.imagenes_por_color?.negro ?? []),
+    ...(producto.imagenes_por_color?.blanco ?? []),
+  ]);
+  if (fromByColor.length > 0) {
+    return fromByColor;
   }
 
   return main ? [main] : [];
+}
+
+/**
+ * Devuelve las fotos del producto filtradas por el color elegido (negro / blanco).
+ * Si ese color aún no tiene fotos propias cargadas, cae a las fotos generales del modelo.
+ */
+export function getProductImagesForColor(
+  producto: Pick<ProductoRow, "imagen_url" | "imagenes_urls" | "imagenes_por_color">,
+  color?: GarmentColor
+): string[] {
+  if (color) {
+    const colorUrls = normalizeUrlList(producto.imagenes_por_color?.[color]);
+    if (colorUrls.length > 0) {
+      return colorUrls;
+    }
+  }
+  return getProductImages(producto);
 }
 
 export function formatPriceARS(precio: number | null | undefined): string | null {

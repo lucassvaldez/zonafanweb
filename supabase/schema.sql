@@ -95,6 +95,7 @@ create table if not exists public.productos (
   color text not null default 'ambos' check (color in ('negro', 'blanco', 'ambos')),
   imagen_url text not null check (char_length(trim(imagen_url)) > 0),
   imagenes_urls text[] not null default '{}'::text[],
+  imagenes_por_color jsonb not null default '{}'::jsonb,
   precio integer null check (precio is null or precio >= 0),
   descripcion text null,
   activo boolean not null default true,

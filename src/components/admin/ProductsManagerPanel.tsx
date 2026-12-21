@@ -18,7 +18,9 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  CLUB_CREST_SRC,
   CLUB_LABELS,
+  CLUB_SHORT_LABELS,
   PRODUCT_COLOR_OPTION_LABELS,
   TIPO_LABELS,
   formatPriceARS,
@@ -26,7 +28,9 @@ import {
 } from "@/lib/stock";
 import type {
   Club,
+  GarmentColor,
   GarmentType,
+  ProductColorImages,
   ProductColorOption,
   ProductoRow,
 } from "@/types/database";
@@ -37,7 +41,7 @@ interface ProductsManagerPanelProps {
 }
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
-const MAX_IMAGES_PER_PRODUCT = 6;
+const MAX_IMAGES_PER_COLOR = 6;
 
 type GalleryItem =
   | { kind: "existing"; id: string; url: string }
@@ -73,33 +77,88 @@ function revokeGalleryBlobs(items: readonly GalleryItem[]) {
   }
 }
 
+function toExistingItems(
+  urls: readonly string[] | null | undefined,
+  prefix: string
+): GalleryItem[] {
+  if (!Array.isArray(urls)) return [];
+  return urls
+    .map((url) => url.trim())
+    .filter(Boolean)
+    .map((url, idx) => ({
+      kind: "existing" as const,
+      id: `${prefix}-${idx}-${url.slice(-12)}`,
+      url,
+    }));
+}
+
 export function ProductsManagerPanel({
   initialProducts,
   onProductsChange,
 }: ProductsManagerPanelProps) {
   const [products, setProducts] = useState<ProductoRow[]>(initialProducts);
+  const [clubFilter, setClubFilter] = useState<"todos" | Club>("todos");
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [negroGallery, setNegroGallery] = useState<GalleryItem[]>([]);
+  const [blancoGallery, setBlancoGallery] = useState<GalleryItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const negroInputRef = useRef<HTMLInputElement | null>(null);
+  const blancoInputRef = useRef<HTMLInputElement | null>(null);
+  const nextIdRef = useRef(1);
+
+  const derivedColor: ProductColorOption | null =
+    negroGallery.length > 0 && blancoGallery.length > 0
+      ? "ambos"
+      : negroGallery.length > 0
+        ? "negro"
+        : blancoGallery.length > 0
+          ? "blanco"
+          : null;
+
+  const clubCounts: Record<Club, number> = {
+    river: products.filter((p) => p.club === "river").length,
+    boca: products.filter((p) => p.club === "boca").length,
+    argentina: products.filter((p) => p.club === "argentina").length,
+  };
+
+  const filteredProducts =
+    clubFilter === "todos"
+      ? products
+      : products.filter((p) => p.club === clubFilter);
 
   function resetForm() {
-    revokeGalleryBlobs(gallery);
+    revokeGalleryBlobs(negroGallery);
+    revokeGalleryBlobs(blancoGallery);
     setForm(EMPTY_FORM);
-    setGallery([]);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    setNegroGallery([]);
+    setBlancoGallery([]);
+    if (negroInputRef.current) negroInputRef.current.value = "";
+    if (blancoInputRef.current) blancoInputRef.current.value = "";
   }
 
   function startEdit(producto: ProductoRow) {
-    revokeGalleryBlobs(gallery);
-    const existingImages = getProductImages(producto);
+    revokeGalleryBlobs(negroGallery);
+    revokeGalleryBlobs(blancoGallery);
+
+    const byColor = producto.imagenes_por_color ?? {};
+    let nextNegro = toExistingItems(byColor.negro, `ex-n-${producto.id}`);
+    let nextBlanco = toExistingItems(byColor.blanco, `ex-b-${producto.id}`);
+
+    // Compatibilidad con productos cargados antes de tener fotos por color
+    if (nextNegro.length === 0 && nextBlanco.length === 0) {
+      const legacy = getProductImages(producto);
+      if (producto.color === "blanco") {
+        nextBlanco = toExistingItems(legacy, `leg-b-${producto.id}`);
+      } else {
+        nextNegro = toExistingItems(legacy, `leg-n-${producto.id}`);
+      }
+    }
+
     setForm({
       id: producto.id,
       nombre: producto.nombre,
@@ -110,30 +169,30 @@ export function ProductsManagerPanel({
       descripcion: producto.descripcion ?? "",
       activo: producto.activo,
     });
-    setGallery(
-      existingImages.map((url, idx) => ({
-        kind: "existing",
-        id: `existing-${producto.id}-${idx}`,
-        url,
-      }))
-    );
+    setNegroGallery(nextNegro);
+    setBlancoGallery(nextBlanco);
     setFeedback(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    if (negroInputRef.current) negroInputRef.current.value = "";
+    if (blancoInputRef.current) blancoInputRef.current.value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(
+    color: GarmentColor,
+    event: ChangeEvent<HTMLInputElement>
+  ) {
     const fileList = event.target.files;
     if (!fileList || fileList.length === 0) return;
 
+    const current = color === "negro" ? negroGallery : blancoGallery;
+    const setter = color === "negro" ? setNegroGallery : setBlancoGallery;
+
     setFeedback(null);
-    const remainingSlots = MAX_IMAGES_PER_PRODUCT - gallery.length;
+    const remainingSlots = MAX_IMAGES_PER_COLOR - current.length;
     if (remainingSlots <= 0) {
       setFeedback({
         type: "error",
-        text: `Podés subir hasta ${MAX_IMAGES_PER_PRODUCT} fotos por modelo.`,
+        text: `Podés subir hasta ${MAX_IMAGES_PER_COLOR} fotos para el color ${color}.`,
       });
       event.target.value = "";
       return;
@@ -145,7 +204,7 @@ export function ProductsManagerPanel({
 
     for (const file of incoming) {
       if (added.length >= remainingSlots) {
-        errors.push(`Se alcanzó el máximo de ${MAX_IMAGES_PER_PRODUCT} fotos.`);
+        errors.push(`Máximo de ${MAX_IMAGES_PER_COLOR} fotos en ${color}.`);
         break;
       }
       if (!file.type.startsWith("image/")) {
@@ -158,14 +217,14 @@ export function ProductsManagerPanel({
       }
       added.push({
         kind: "new",
-        id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: `new-${color}-${nextIdRef.current++}`,
         file,
         previewUrl: URL.createObjectURL(file),
       });
     }
 
     if (added.length > 0) {
-      setGallery((prev) => [...prev, ...added]);
+      setter((prev) => [...prev, ...added]);
     }
     if (errors.length > 0) {
       setFeedback({
@@ -177,8 +236,9 @@ export function ProductsManagerPanel({
     event.target.value = "";
   }
 
-  function removeGalleryItem(id: string) {
-    setGallery((prev) => {
+  function removeGalleryItem(color: GarmentColor, id: string) {
+    const setter = color === "negro" ? setNegroGallery : setBlancoGallery;
+    setter((prev) => {
       const target = prev.find((item) => item.id === id);
       if (target && target.kind === "new") {
         URL.revokeObjectURL(target.previewUrl);
@@ -187,15 +247,62 @@ export function ProductsManagerPanel({
     });
   }
 
-  function moveGalleryItem(index: number, direction: -1 | 1) {
+  function moveGalleryItem(
+    color: GarmentColor,
+    index: number,
+    direction: -1 | 1
+  ) {
+    const setter = color === "negro" ? setNegroGallery : setBlancoGallery;
     const nextIndex = index + direction;
-    setGallery((prev) => {
+    setter((prev) => {
       if (nextIndex < 0 || nextIndex >= prev.length) return prev;
       const copy = [...prev];
       const [moved] = copy.splice(index, 1);
       copy.splice(nextIndex, 0, moved);
       return copy;
     });
+  }
+
+  async function uploadGallery(
+    supabase: ReturnType<typeof createClient>,
+    items: readonly GalleryItem[],
+    color: GarmentColor
+  ): Promise<{ urls: string[]; error: string | null }> {
+    const urls: string[] = [];
+
+    for (const item of items) {
+      if (item.kind === "existing") {
+        urls.push(item.url);
+        continue;
+      }
+
+      const ext =
+        item.file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
+        "jpg";
+      const uniquePath = `${color}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("productos")
+        .upload(uniquePath, item.file, {
+          cacheControl: "3600",
+          upsert: false,
+        });
+
+      if (uploadError) {
+        return {
+          urls: [],
+          error: `Error al subir "${item.file.name}" (${color}): ${uploadError.message}`,
+        };
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("productos").getPublicUrl(uniquePath);
+
+      urls.push(publicUrl);
+    }
+
+    return { urls, error: null };
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -211,10 +318,10 @@ export function ProductsManagerPanel({
       return;
     }
 
-    if (gallery.length === 0) {
+    if (negroGallery.length + blancoGallery.length === 0) {
       setFeedback({
         type: "error",
-        text: "Subí al menos una imagen del producto.",
+        text: "Subí al menos una imagen (negro o blanco).",
       });
       return;
     }
@@ -235,48 +342,40 @@ export function ProductsManagerPanel({
 
     try {
       const supabase = createClient();
-      const finalUrls: string[] = [];
 
-      for (const item of gallery) {
-        if (item.kind === "existing") {
-          finalUrls.push(item.url);
-          continue;
-        }
-
-        const ext =
-          item.file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
-          "jpg";
-        const uniquePath = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("productos")
-          .upload(uniquePath, item.file, {
-            cacheControl: "3600",
-            upsert: false,
-          });
-
-        if (uploadError) {
-          setFeedback({
-            type: "error",
-            text: `Error al subir "${item.file.name}" a Storage: ${uploadError.message}`,
-          });
-          return;
-        }
-
-        const {
-          data: { publicUrl },
-        } = supabase.storage.from("productos").getPublicUrl(uniquePath);
-
-        finalUrls.push(publicUrl);
+      const negroRes = await uploadGallery(supabase, negroGallery, "negro");
+      if (negroRes.error) {
+        setFeedback({ type: "error", text: negroRes.error });
+        return;
       }
+
+      const blancoRes = await uploadGallery(supabase, blancoGallery, "blanco");
+      if (blancoRes.error) {
+        setFeedback({ type: "error", text: blancoRes.error });
+        return;
+      }
+
+      const byColorPayload: ProductColorImages = {};
+      if (negroRes.urls.length > 0) byColorPayload.negro = negroRes.urls;
+      if (blancoRes.urls.length > 0) byColorPayload.blanco = blancoRes.urls;
+
+      const finalColor: ProductColorOption =
+        negroRes.urls.length > 0 && blancoRes.urls.length > 0
+          ? "ambos"
+          : negroRes.urls.length > 0
+            ? "negro"
+            : "blanco";
+
+      const allUrls = Array.from(new Set([...negroRes.urls, ...blancoRes.urls]));
 
       const payload = {
         nombre: cleanName,
         club: form.club,
         tipo: form.tipo,
-        color: form.color,
-        imagen_url: finalUrls[0],
-        imagenes_urls: finalUrls,
+        color: finalColor,
+        imagen_url: allUrls[0],
+        imagenes_urls: allUrls,
+        imagenes_por_color: byColorPayload,
         precio: parsedPrecio,
         descripcion: form.descripcion.trim() || null,
         activo: form.activo,
@@ -329,8 +428,8 @@ export function ProductsManagerPanel({
         resetForm();
         setFeedback({
           type: "success",
-          text: `Producto "${cleanName}" creado y publicado (${finalUrls.length} ${
-            finalUrls.length === 1 ? "foto" : "fotos"
+          text: `Producto "${cleanName}" creado y publicado (${allUrls.length} ${
+            allUrls.length === 1 ? "foto" : "fotos"
           }).`,
         });
       }
@@ -422,6 +521,122 @@ export function ProductsManagerPanel({
     }
   }
 
+  function renderColorUploader(color: GarmentColor) {
+    const isNegro = color === "negro";
+    const items = isNegro ? negroGallery : blancoGallery;
+    const inputRef = isNegro ? negroInputRef : blancoInputRef;
+    const inputId = `product-image-upload-${color}`;
+
+    return (
+      <div className="rounded-2xl border border-neutral-200 bg-neutral-50/70 p-3.5">
+        <div className="mb-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-3 w-3 rounded-full border ${
+                isNegro
+                  ? "border-neutral-700 bg-neutral-950"
+                  : "border-neutral-300 bg-white"
+              }`}
+            />
+            <label
+              htmlFor={inputId}
+              className="text-xs font-semibold text-neutral-900"
+            >
+              Fotos color {isNegro ? "Negro" : "Blanco"}
+            </label>
+          </div>
+          <span className="text-[11px] font-medium text-neutral-500">
+            {items.length}/{MAX_IMAGES_PER_COLOR}
+          </span>
+        </div>
+
+        {items.length > 0 && (
+          <div className="mb-3 grid grid-cols-3 gap-2">
+            {items.map((item, idx) => {
+              const src = item.kind === "existing" ? item.url : item.previewUrl;
+              return (
+                <div
+                  key={item.id}
+                  className="group relative overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
+                >
+                  <div className="aspect-[4/5] w-full">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={src}
+                      alt={`Foto ${color} ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+
+                  {idx === 0 && (
+                    <span className="absolute top-1 left-1 rounded-full bg-neutral-950/90 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                      Portada
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => removeGalleryItem(color, item.id)}
+                    aria-label={`Quitar foto ${color} ${idx + 1}`}
+                    className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+
+                  {items.length > 1 && (
+                    <div className="absolute right-1 bottom-1 left-1 flex justify-between gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveGalleryItem(color, idx, -1)}
+                        aria-label="Mover a la izquierda"
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow transition hover:bg-white disabled:opacity-40"
+                      >
+                        <ArrowLeft className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === items.length - 1}
+                        onClick={() => moveGalleryItem(color, idx, 1)}
+                        aria-label="Mover a la derecha"
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow transition hover:bg-white disabled:opacity-40"
+                      >
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <input
+          ref={inputRef}
+          id={inputId}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={(event) => handleFileChange(color, event)}
+          className="hidden"
+        />
+        <label
+          htmlFor={inputId}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 text-xs font-medium text-neutral-900 transition ${
+            items.length >= MAX_IMAGES_PER_COLOR
+              ? "pointer-events-none opacity-50"
+              : "cursor-pointer hover:border-brand hover:text-brand"
+          }`}
+        >
+          <Upload className="h-3.5 w-3.5" />
+          {items.length === 0
+            ? `Subir fotos (${isNegro ? "negro" : "blanco"})`
+            : "Agregar más"}
+        </label>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Formulario de creación / edición */}
@@ -433,8 +648,7 @@ export function ProductsManagerPanel({
                 {form.id ? "Editar producto" : "Nuevo producto"}
               </h2>
               <p className="mt-0.5 text-xs text-neutral-500">
-                Subí 1 o hasta {MAX_IMAGES_PER_PRODUCT} fotos (ej. frente y
-                espalda).
+                Cargá fotos separadas para negro y blanco (frente/espalda).
               </p>
             </div>
             {form.id && (
@@ -467,107 +681,6 @@ export function ProductsManagerPanel({
                 <span>{feedback.text}</span>
               </div>
             )}
-
-            {/* Subida de 1 o varias imágenes */}
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label className="block text-xs font-semibold text-neutral-700">
-                  Fotos del modelo (frente, espalda, detalles)
-                </label>
-                <span className="text-[11px] font-medium text-neutral-500">
-                  {gallery.length}/{MAX_IMAGES_PER_PRODUCT}
-                </span>
-              </div>
-
-              {gallery.length > 0 && (
-                <div className="mb-3 grid grid-cols-3 gap-2.5">
-                  {gallery.map((item, idx) => {
-                    const src =
-                      item.kind === "existing" ? item.url : item.previewUrl;
-                    return (
-                      <div
-                        key={item.id}
-                        className="group relative overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100"
-                      >
-                        <div className="aspect-[4/5] w-full">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={src}
-                            alt={`Foto ${idx + 1}`}
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-
-                        {idx === 0 && (
-                          <span className="absolute top-1.5 left-1.5 rounded-full bg-neutral-950/90 px-2 py-0.5 text-[9px] font-semibold text-white">
-                            Principal
-                          </span>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => removeGalleryItem(item.id)}
-                          aria-label={`Quitar foto ${idx + 1}`}
-                          className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow transition hover:bg-red-50 hover:text-red-600"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-
-                        {gallery.length > 1 && (
-                          <div className="absolute right-1.5 bottom-1.5 left-1.5 flex justify-between gap-1">
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() => moveGalleryItem(idx, -1)}
-                              aria-label="Mover a la izquierda"
-                              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow transition hover:bg-white disabled:opacity-40"
-                            >
-                              <ArrowLeft className="h-3 w-3" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === gallery.length - 1}
-                              onClick={() => moveGalleryItem(idx, 1)}
-                              aria-label="Mover a la derecha"
-                              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow transition hover:bg-white disabled:opacity-40"
-                            >
-                              <ArrowRight className="h-3 w-3" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <input
-                  ref={fileInputRef}
-                  id="product-image-upload"
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <label
-                  htmlFor="product-image-upload"
-                  className={`inline-flex h-9 items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 text-xs font-medium text-neutral-900 transition ${
-                    gallery.length >= MAX_IMAGES_PER_PRODUCT
-                      ? "pointer-events-none opacity-50"
-                      : "cursor-pointer hover:bg-neutral-50"
-                  }`}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  {gallery.length === 0 ? "Subir fotos" : "Agregar más fotos"}
-                </label>
-                <p className="text-[11px] text-neutral-500">
-                  La primera foto es la portada del catálogo. JPG, PNG o WEBP
-                  hasta 5 MB c/u.
-                </p>
-              </div>
-            </div>
 
             <div>
               <label
@@ -632,27 +745,14 @@ export function ProductsManagerPanel({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label
-                  htmlFor="prod-color"
-                  className="mb-1.5 block text-xs font-semibold text-neutral-700"
-                >
-                  Color disponible
-                </label>
-                <select
-                  id="prod-color"
-                  value={form.color}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      color: e.target.value as ProductColorOption,
-                    })
-                  }
-                  className="h-10 w-full rounded-full border border-neutral-200 bg-neutral-50 px-3.5 text-sm text-neutral-950 focus:border-neutral-950 focus:bg-white focus:outline-none"
-                >
-                  <option value="ambos">Negro y Blanco</option>
-                  <option value="negro">Solo Negro</option>
-                  <option value="blanco">Solo Blanco</option>
-                </select>
+                <span className="mb-1.5 block text-xs font-semibold text-neutral-700">
+                  Colores activos (auto)
+                </span>
+                <div className="flex h-10 items-center rounded-full border border-neutral-200 bg-neutral-100/80 px-4 text-xs font-semibold text-neutral-800">
+                  {derivedColor
+                    ? PRODUCT_COLOR_OPTION_LABELS[derivedColor]
+                    : "Subí al menos una foto"}
+                </div>
               </div>
 
               <div>
@@ -673,6 +773,16 @@ export function ProductsManagerPanel({
                   className="h-10 w-full rounded-full border border-neutral-200 bg-neutral-50 px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:bg-white focus:outline-none"
                 />
               </div>
+            </div>
+
+            {/* Carga de fotos por color (si no subís un color, queda deshabilitado en el catálogo) */}
+            <div className="space-y-3">
+              {renderColorUploader("negro")}
+              {renderColorUploader("blanco")}
+              <p className="text-[11px] text-neutral-500">
+                Si solo subís fotos en un color, el otro queda deshabilitado
+                automáticamente para el cliente. JPG, PNG o WEBP hasta 5 MB c/u.
+              </p>
             </div>
 
             <div>
@@ -714,7 +824,7 @@ export function ProductsManagerPanel({
             <button
               type="submit"
               disabled={isSaving}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 text-sm font-medium text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSaving ? (
                 <>
@@ -737,10 +847,70 @@ export function ProductsManagerPanel({
       {/* Listado de productos */}
       <section className="lg:col-span-7">
         <div className="rounded-3xl border border-neutral-200 bg-white p-5 sm:p-6">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-lg font-bold tracking-tight text-neutral-950">
-              Modelos cargados ({products.length})
-            </h2>
+          <div className="mb-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold tracking-tight text-neutral-950">
+                Modelos cargados ({filteredProducts.length}
+                {clubFilter !== "todos" ? ` / ${products.length}` : ""})
+              </h2>
+            </div>
+
+            {/* Filtro por club (Todos, River, Boca, Argentina) */}
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Filtrar modelos por club"
+            >
+              <button
+                type="button"
+                onClick={() => setClubFilter("todos")}
+                aria-pressed={clubFilter === "todos"}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                  clubFilter === "todos"
+                    ? "border-neutral-950 bg-neutral-950 text-white"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-neutral-950"
+                }`}
+              >
+                Todos
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                    clubFilter === "todos"
+                      ? "bg-white/20 text-white"
+                      : "bg-neutral-100 text-neutral-600"
+                  }`}
+                >
+                  {products.length}
+                </span>
+              </button>
+
+              {(["river", "boca", "argentina"] as const).map((clubKey) => {
+                const active = clubFilter === clubKey;
+                return (
+                  <button
+                    key={clubKey}
+                    type="button"
+                    onClick={() => setClubFilter(clubKey)}
+                    aria-pressed={active}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+                      active
+                        ? "border-brand bg-neutral-950 text-white ring-2 ring-brand/30"
+                        : "border-neutral-800 bg-neutral-950/90 text-neutral-200 hover:border-brand hover:text-white"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={CLUB_CREST_SRC[clubKey]}
+                      alt={`Escudo de ${CLUB_SHORT_LABELS[clubKey]}`}
+                      className="h-3.5 w-3.5 shrink-0 object-contain"
+                    />
+                    {CLUB_SHORT_LABELS[clubKey]}
+                    <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      {clubCounts[clubKey]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {products.length === 0 ? (
@@ -752,12 +922,29 @@ export function ProductsManagerPanel({
                 Usá el formulario para subir tu primer diseño.
               </p>
             </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-12 text-center">
+              <p className="text-sm font-semibold text-neutral-900">
+                No hay modelos de{" "}
+                {clubFilter !== "todos" ? CLUB_LABELS[clubFilter] : "este club"}{" "}
+                todavía
+              </p>
+              <button
+                type="button"
+                onClick={() => setClubFilter("todos")}
+                className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-neutral-950 px-5 text-xs font-semibold text-white transition hover:bg-brand"
+              >
+                Ver todos los modelos
+              </button>
+            </div>
           ) : (
             <div className="space-y-3">
-              {products.map((producto) => {
+              {filteredProducts.map((producto) => {
                 const isBusy = busyId === producto.id;
                 const priceLabel = formatPriceARS(producto.precio);
                 const photoCount = getProductImages(producto).length;
+                const negroCount = producto.imagenes_por_color?.negro?.length ?? 0;
+                const blancoCount = producto.imagenes_por_color?.blanco?.length ?? 0;
 
                 return (
                   <div
@@ -798,9 +985,9 @@ export function ProductsManagerPanel({
                           >
                             {producto.activo ? "Visible" : "Oculto"}
                           </span>
-                          {photoCount > 1 && (
+                          {(negroCount > 0 || blancoCount > 0) && (
                             <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
-                              {photoCount} fotos
+                              N:{negroCount} · B:{blancoCount}
                             </span>
                           )}
                         </div>

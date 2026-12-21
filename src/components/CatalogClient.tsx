@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { Search, X, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { HeroBanner } from "@/components/HeroBanner";
-import type { Club, GarmentType, ProductoRow, StockBaseRow } from "@/types/database";
+import { SizeGuideModal } from "@/components/SizeGuideModal";
+import { CLUB_CREST_SRC } from "@/lib/stock";
+import type { Club, GarmentType, ProductoRow, StockBaseRow, VisibleSize } from "@/types/database";
 
 type ClubFilter = "todos" | Club;
 type TipoFilter = "todos" | GarmentType;
@@ -46,6 +48,10 @@ export function CatalogClient({
   const [club, setClub] = useState<ClubFilter>(initialClub);
   const [tipo, setTipo] = useState<TipoFilter>(initialTipo);
   const [search, setSearch] = useState("");
+  const [sizeGuideState, setSizeGuideState] = useState<{
+    open: boolean;
+    size: VisibleSize | null;
+  }>({ open: false, size: null });
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -138,10 +144,13 @@ export function CatalogClient({
         </div>
 
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-          {/* Filtro Club */}
+          {/* Filtro Club (pills oscuras con escudo estilo banner) */}
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por club">
             {CLUB_TABS.map((tab) => {
               const active = club === tab.value;
+              const crestSrc =
+                tab.value !== "todos" ? CLUB_CREST_SRC[tab.value] : null;
+
               if (tab.disabled) {
                 return (
                   <button
@@ -149,15 +158,48 @@ export function CatalogClient({
                     type="button"
                     disabled
                     aria-disabled="true"
-                    className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3.5 text-xs font-medium text-neutral-400"
+                    className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full border border-neutral-800/60 bg-neutral-950/60 px-3.5 text-xs font-medium text-neutral-400"
                   >
+                    {crestSrc && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={crestSrc}
+                        alt={`Escudo de ${tab.label}`}
+                        className="h-3.5 w-3.5 shrink-0 object-contain opacity-75"
+                      />
+                    )}
                     <span>{tab.label}</span>
-                    <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-[9px] font-semibold text-brand uppercase">
+                    <span className="rounded-full bg-brand/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#7cd4f5] uppercase">
                       Próx.
                     </span>
                   </button>
                 );
               }
+
+              if (crestSrc) {
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => setClub(tab.value)}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                      active
+                        ? "border-brand bg-neutral-950 text-white ring-2 ring-brand/35"
+                        : "border-neutral-800 bg-neutral-950/90 text-neutral-200 hover:border-brand hover:text-white"
+                    }`}
+                    aria-pressed={active}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={crestSrc}
+                      alt={`Escudo de ${tab.label}`}
+                      className="h-4 w-4 shrink-0 object-contain"
+                    />
+                    {tab.label}
+                  </button>
+                );
+              }
+
               return (
                 <button
                   key={tab.value}
@@ -226,16 +268,25 @@ export function CatalogClient({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
           {filteredProducts.map((producto) => (
             <ProductCard
               key={producto.id}
               producto={producto}
               stockBase={stockBase}
+              onOpenSizeGuide={(size) =>
+                setSizeGuideState({ open: true, size })
+              }
             />
           ))}
         </div>
       )}
+
+      <SizeGuideModal
+        open={sizeGuideState.open}
+        onClose={() => setSizeGuideState((prev) => ({ ...prev, open: false }))}
+        highlightSize={sizeGuideState.size}
+      />
     </div>
   );
 }

@@ -40,6 +40,10 @@ export const DEMO_PRODUCTOS: ProductoRow[] = [
     color: "ambos",
     imagen_url: "/demo/river-remera-negra.svg",
     imagenes_urls: ["/demo/river-remera-negra.svg", "/demo/river-musculosa-blanca.svg"],
+    imagenes_por_color: {
+      negro: ["/demo/river-remera-negra.svg"],
+      blanco: ["/demo/river-musculosa-blanca.svg"],
+    },
     precio: null,
     descripcion:
       "Algodón pesado 24/1 de calce amplio con hombros caídos. Estampa minimalista inspirada en la banda histórica de River Plate, estampada a pedido.",
@@ -65,6 +69,10 @@ export const DEMO_PRODUCTOS: ProductoRow[] = [
     color: "ambos",
     imagen_url: "/demo/boca-remera-negra.svg",
     imagenes_urls: ["/demo/boca-remera-negra.svg", "/demo/boca-musculosa-negra.svg"],
+    imagenes_por_color: {
+      negro: ["/demo/boca-remera-negra.svg", "/demo/boca-musculosa-negra.svg"],
+      blanco: ["/demo/argentina-remera-blanca.svg"],
+    },
     precio: null,
     descripcion:
       "Corte boxy oversize con cuello rib grueso y estampa en alta definición homenaje a Boca Juniors. Producción por pedido.",

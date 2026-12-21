@@ -37,12 +37,12 @@ export function Footer() {
             </h3>
             <ul className="mt-3 space-y-2.5 text-sm text-neutral-600">
               <li>
-                <Link href="/?club=river" className="transition hover:text-brand">
+                <Link href="/?club=river" prefetch={false} className="transition hover:text-brand">
                   River Plate
                 </Link>
               </li>
               <li>
-                <Link href="/?club=boca" className="transition hover:text-brand">
+                <Link href="/?club=boca" prefetch={false} className="transition hover:text-brand">
                   Boca Juniors
                 </Link>
               </li>
@@ -53,12 +53,12 @@ export function Footer() {
                 </span>
               </li>
               <li>
-                <Link href="/?tipo=remera" className="transition hover:text-brand">
+                <Link href="/?tipo=remera" prefetch={false} className="transition hover:text-brand">
                   Remeras oversize
                 </Link>
               </li>
               <li>
-                <Link href="/?tipo=musculosa" className="transition hover:text-brand">
+                <Link href="/?tipo=musculosa" prefetch={false} className="transition hover:text-brand">
                   Musculosas
                 </Link>
               </li>

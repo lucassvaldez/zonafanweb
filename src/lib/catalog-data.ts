@@ -1,5 +1,6 @@
+import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { DEMO_PRODUCTOS, DEMO_STOCK_BASE } from "@/lib/demo-data";
 import { REAL_SIZE_ORDER } from "@/lib/stock";
 import type { ProductoRow, StockBaseRow } from "@/types/database";
@@ -10,6 +11,9 @@ export interface CatalogData {
   isDemoMode: boolean;
   errorMessage: string | null;
 }
+
+const PRODUCT_SELECT_FIELDS =
+  "id, nombre, club, tipo, color, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at";
 
 export function sortStockRows(rows: StockBaseRow[]): StockBaseRow[] {
   return [...rows].sort((a, b) => {
@@ -29,12 +33,12 @@ export async function getPublicCatalogData(): Promise<CatalogData> {
     };
   }
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const [productosRes, stockRes] = await Promise.all([
     supabase
       .from("productos")
-      .select("id, nombre, club, tipo, color, imagen_url, imagenes_urls, precio, descripcion, activo, created_at, updated_at")
+      .select(PRODUCT_SELECT_FIELDS)
       .eq("activo", true)
       .order("created_at", { ascending: false }),
     supabase
@@ -62,17 +66,20 @@ export async function getPublicCatalogData(): Promise<CatalogData> {
   };
 }
 
-export async function getProductById(id: string): Promise<{
+/**
+ * Envuelto con `React.cache` para deduplicar las consultas a Supabase cuando
+ * `generateMetadata()` y `ProductPage()` piden el mismo `id` en un mismo render.
+ * Las 3 queries corren en paralelo dentro de un único `Promise.all`.
+ */
+export const getProductById = cache(async (id: string): Promise<{
   producto: ProductoRow | null;
   related: ProductoRow[];
   stockBase: StockBaseRow[];
   isDemoMode: boolean;
-}> {
+}> => {
   if (!isSupabaseConfigured()) {
     const producto = DEMO_PRODUCTOS.find((p) => p.id === id && p.activo) ?? null;
-    const related = DEMO_PRODUCTOS.filter(
-      (p) => p.id !== id && p.activo
-    )
+    const related = DEMO_PRODUCTOS.filter((p) => p.id !== id && p.activo)
       .sort((a, b) => {
         if (!producto) return 0;
         const aSame = a.club === producto.club ? 1 : 0;
@@ -89,43 +96,46 @@ export async function getProductById(id: string): Promise<{
     };
   }
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
-  const [productoRes, stockRes] = await Promise.all([
+  const [productoRes, stockRes, relatedRes] = await Promise.all([
     supabase
       .from("productos")
-      .select("id, nombre, club, tipo, color, imagen_url, imagenes_urls, precio, descripcion, activo, created_at, updated_at")
+      .select(PRODUCT_SELECT_FIELDS)
       .eq("id", id)
       .eq("activo", true)
       .maybeSingle(),
     supabase
       .from("stock_base")
       .select("id, tipo, color, talle_real, disponible, updated_at"),
+    supabase
+      .from("productos")
+      .select(PRODUCT_SELECT_FIELDS)
+      .eq("activo", true)
+      .neq("id", id)
+      .order("created_at", { ascending: false })
+      .limit(12),
   ]);
 
   const producto = (productoRes.data as ProductoRow | null) ?? null;
+  const stockBase = sortStockRows((stockRes.data ?? []) as StockBaseRow[]);
+
   if (!producto) {
     return {
       producto: null,
       related: [],
-      stockBase: sortStockRows((stockRes.data ?? []) as StockBaseRow[]),
+      stockBase,
       isDemoMode: false,
     };
   }
 
-  const { data: relatedData } = await supabase
-    .from("productos")
-    .select("id, nombre, club, tipo, color, imagen_url, imagenes_urls, precio, descripcion, activo, created_at, updated_at")
-    .eq("activo", true)
-    .neq("id", id)
-    .order("created_at", { ascending: false })
-    .limit(12);
-
-  const allOthers = (relatedData ?? []) as ProductoRow[];
+  const allOthers = (relatedRes.data ?? []) as ProductoRow[];
   const related = allOthers
     .sort((a, b) => {
-      const aScore = (a.club === producto.club ? 2 : 0) + (a.tipo === producto.tipo ? 1 : 0);
-      const bScore = (b.club === producto.club ? 2 : 0) + (b.tipo === producto.tipo ? 1 : 0);
+      const aScore =
+        (a.club === producto.club ? 2 : 0) + (a.tipo === producto.tipo ? 1 : 0);
+      const bScore =
+        (b.club === producto.club ? 2 : 0) + (b.tipo === producto.tipo ? 1 : 0);
       return bScore - aScore;
     })
     .slice(0, 4);
@@ -133,7 +143,7 @@ export async function getProductById(id: string): Promise<{
   return {
     producto,
     related,
-    stockBase: sortStockRows((stockRes.data ?? []) as StockBaseRow[]),
+    stockBase,
     isDemoMode: false,
   };
-}
+});

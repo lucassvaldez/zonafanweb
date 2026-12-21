@@ -15,7 +15,7 @@ import type {
   ProductoRow,
   VisibleSize,
 } from "@/types/database";
-import { mapVisibleSizeToRealSize } from "@/lib/stock";
+import { getProductImagesForColor, mapVisibleSizeToRealSize } from "@/lib/stock";
 
 const STORAGE_KEY = "zona_fan_cart_v1";
 const EMPTY_CART: CartItem[] = [];
@@ -151,7 +151,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       color,
       talleVisible,
       talleReal,
-      imagenUrl: producto.imagen_url,
+      imagenUrl: getProductImagesForColor(producto, color)[0] ?? producto.imagen_url,
       precio: producto.precio,
       cantidad: 1,
     };

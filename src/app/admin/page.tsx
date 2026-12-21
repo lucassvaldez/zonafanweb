@@ -74,7 +74,7 @@ export default async function AdminPage() {
       .select("id, tipo, color, talle_real, disponible, updated_at"),
     supabase
       .from("productos")
-      .select("id, nombre, club, tipo, color, imagen_url, imagenes_urls, precio, descripcion, activo, created_at, updated_at")
+      .select("id, nombre, club, tipo, color, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at")
       .order("created_at", { ascending: false }),
   ]);
 

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { getProductById } from "@/lib/catalog-data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 interface ProductPageProps {
   params: Promise<{ id: string }>;

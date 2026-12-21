@@ -6,6 +6,8 @@ export type GarmentColor = "negro" | "blanco";
 
 export type ProductColorOption = "negro" | "blanco" | "ambos";
 
+export type ProductColorImages = Partial<Record<GarmentColor, string[]>>;
+
 export type VisibleSize = "S" | "M" | "L" | "XL" | "2XL";
 
 export type RealSize = "S" | "M" | "L" | "XL" | "2XL";
@@ -27,6 +29,7 @@ export interface ProductoRow {
   color: ProductColorOption;
   imagen_url: string;
   imagenes_urls?: string[] | null;
+  imagenes_por_color?: ProductColorImages | null;
   precio: number | null;
   descripcion: string | null;
   activo: boolean;

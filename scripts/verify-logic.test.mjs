@@ -184,3 +184,71 @@ test("getProductImages resuelve portada única, galería frente/espalda y dedupl
     ["https://cdn/portada.jpg", "https://cdn/espalda.jpg"]
   );
 });
+
+test("getProductImagesForColor devuelve las fotos según blanco o negro y hace fallback limpio", () => {
+  const producto = {
+    imagen_url: "https://cdn/negra-frente.jpg",
+    imagenes_urls: ["https://cdn/negra-frente.jpg", "https://cdn/blanca-frente.jpg"],
+    imagenes_por_color: {
+      negro: ["https://cdn/negra-frente.jpg", "https://cdn/negra-espalda.jpg"],
+      blanco: ["https://cdn/blanca-frente.jpg"],
+    },
+  };
+
+  assert.deepEqual(
+    Array.from(stock.getProductImagesForColor(producto, "negro")),
+    ["https://cdn/negra-frente.jpg", "https://cdn/negra-espalda.jpg"]
+  );
+  assert.deepEqual(
+    Array.from(stock.getProductImagesForColor(producto, "blanco")),
+    ["https://cdn/blanca-frente.jpg"]
+  );
+
+  // Producto antiguo sin imagenes_por_color cae a imagenes_urls
+  const legacy = {
+    imagen_url: "https://cdn/legacy.jpg",
+    imagenes_urls: ["https://cdn/legacy.jpg"],
+    imagenes_por_color: {},
+  };
+  assert.deepEqual(
+    Array.from(stock.getProductImagesForColor(legacy, "blanco")),
+    ["https://cdn/legacy.jpg"]
+  );
+});
+
+test("getAvailableColorsForProduct deshabilita automáticamente el color sin fotos cargadas", () => {
+  assert.deepEqual(
+    Array.from(
+      stock.getAvailableColorsForProduct("ambos", {
+        negro: ["https://cdn/negra.jpg"],
+      })
+    ),
+    ["negro"]
+  );
+  assert.deepEqual(
+    Array.from(
+      stock.getAvailableColorsForProduct("ambos", {
+        blanco: ["https://cdn/blanca.jpg"],
+      })
+    ),
+    ["blanco"]
+  );
+  assert.deepEqual(
+    Array.from(
+      stock.getAvailableColorsForProduct("ambos", {
+        negro: ["https://cdn/negra.jpg"],
+        blanco: ["https://cdn/blanca.jpg"],
+      })
+    ),
+    ["negro", "blanco"]
+  );
+  // Fallback legacy cuando imagenes_por_color está vacío
+  assert.deepEqual(
+    Array.from(stock.getAvailableColorsForProduct("ambos", {})),
+    ["negro", "blanco"]
+  );
+  assert.deepEqual(
+    Array.from(stock.getAvailableColorsForProduct("negro", {})),
+    ["negro"]
+  );
+});

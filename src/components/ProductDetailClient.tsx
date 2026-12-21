@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -18,7 +18,10 @@ import {
 import { useCart } from "@/context/CartContext";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
+  CLUB_CREST_SRC,
   CLUB_LABELS,
   CLUB_SHORT_LABELS,
   COLOR_LABELS,
@@ -26,7 +29,7 @@ import {
   TIPO_LABELS,
   formatPriceARS,
   getAvailableColorsForProduct,
-  getProductImages,
+  getProductImagesForColor,
   getVisibleSizesForType,
   hasAnyStockForColor,
   isVariantInStock,
@@ -50,36 +53,69 @@ export function ProductDetailClient({
   stockBase,
 }: ProductDetailClientProps) {
   const { addItem, openCart } = useCart();
+  const [liveStock, setLiveStock] = useState<readonly StockBaseRow[]>(stockBase);
 
-  const images = useMemo(() => getProductImages(producto), [producto]);
-  const [imageState, setImageState] = useState<{ id: string; index: number }>({
-    id: producto.id,
-    index: 0,
-  });
-  const activeImageIndex =
-    imageState.id === producto.id && imageState.index < images.length
-      ? imageState.index
-      : 0;
-  const hasMultipleImages = images.length > 1;
+  // Refresco silencioso del stock base en vivo al montar la vista detalle
+  // (mantiene el render inicial instantáneo gracias a `revalidate = 30`).
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let cancelled = false;
 
-  function setActiveImageIndex(nextIndex: number) {
-    setImageState({ id: producto.id, index: nextIndex });
-  }
+    const supabase = createClient();
+    supabase
+      .from("stock_base")
+      .select("id, tipo, color, talle_real, disponible, updated_at")
+      .then(({ data, error }) => {
+        if (!cancelled && !error && Array.isArray(data)) {
+          setLiveStock(data as StockBaseRow[]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [producto.id]);
 
   const availableColors = useMemo(
-    () => getAvailableColorsForProduct(producto.color),
-    [producto.color]
+    () =>
+      getAvailableColorsForProduct(producto.color, producto.imagenes_por_color),
+    [producto.color, producto.imagenes_por_color]
   );
 
   const defaultColor = useMemo<GarmentColor>(() => {
     return (
       availableColors.find((color) =>
-        hasAnyStockForColor(stockBase, producto.tipo, color)
+        hasAnyStockForColor(liveStock, producto.tipo, color)
       ) ?? availableColors[0]
     );
-  }, [availableColors, producto.tipo, stockBase]);
+  }, [availableColors, producto.tipo, liveStock]);
 
   const [selectedColor, setSelectedColor] = useState<GarmentColor>(defaultColor);
+
+  const images = useMemo(
+    () => getProductImagesForColor(producto, selectedColor),
+    [producto, selectedColor]
+  );
+  const [imageState, setImageState] = useState<{
+    id: string;
+    color: GarmentColor;
+    index: number;
+  }>({
+    id: producto.id,
+    color: defaultColor,
+    index: 0,
+  });
+  const activeImageIndex =
+    imageState.id === producto.id &&
+    imageState.color === selectedColor &&
+    imageState.index < images.length
+      ? imageState.index
+      : 0;
+  const hasMultipleImages = images.length > 1;
+
+  function setActiveImageIndex(nextIndex: number) {
+    setImageState({ id: producto.id, color: selectedColor, index: nextIndex });
+  }
 
   const sizes = useMemo(
     () => getVisibleSizesForType(producto.tipo),
@@ -102,24 +138,25 @@ export function ProductDetailClient({
   const effectiveSize = useMemo<VisibleSize | null>(() => {
     if (
       selectedSize &&
-      isVariantInStock(stockBase, producto.tipo, selectedColor, selectedSize)
+      isVariantInStock(liveStock, producto.tipo, selectedColor, selectedSize)
     ) {
       return selectedSize;
     }
     return null;
-  }, [selectedColor, selectedSize, producto.tipo, stockBase]);
+  }, [selectedColor, selectedSize, producto.tipo, liveStock]);
 
   const formattedPrice = formatPriceARS(producto.precio);
 
   function handleColorChange(color: GarmentColor) {
     setSelectedColor(color);
+    setImageState({ id: producto.id, color, index: 0 });
     if (
       !selectedSize ||
-      !isVariantInStock(stockBase, producto.tipo, color, selectedSize)
+      !isVariantInStock(liveStock, producto.tipo, color, selectedSize)
     ) {
       setSelectedSize(
         sizes.find((size) =>
-          isVariantInStock(stockBase, producto.tipo, color, size)
+          isVariantInStock(liveStock, producto.tipo, color, size)
         ) ?? null
       );
     }
@@ -154,6 +191,7 @@ export function ProductDetailClient({
         <span>/</span>
         <Link
           href={`/?club=${producto.club}`}
+          prefetch={false}
           className="transition hover:text-neutral-950"
         >
           {CLUB_LABELS[producto.club]}
@@ -264,7 +302,13 @@ export function ProductDetailClient({
         {/* Columna derecha: Detalles y selectores */}
         <div className="flex flex-col lg:col-span-5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/90 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={CLUB_CREST_SRC[producto.club]}
+                alt={`Escudo de ${CLUB_LABELS[producto.club]}`}
+                className="h-4 w-4 shrink-0 object-contain"
+              />
               {CLUB_LABELS[producto.club]}
             </span>
             <span className="inline-flex items-center rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700">
@@ -298,13 +342,35 @@ export function ProductDetailClient({
               </span>
             </div>
             <div className="flex flex-wrap gap-2.5">
-              {availableColors.map((color) => {
-                const active = selectedColor === color;
-                const available = hasAnyStockForColor(
-                  stockBase,
-                  producto.tipo,
-                  color
-                );
+              {(["negro", "blanco"] as const).map((color) => {
+                const hasColorOption = availableColors.includes(color);
+                const active = hasColorOption && selectedColor === color;
+                const available =
+                  hasColorOption &&
+                  hasAnyStockForColor(liveStock, producto.tipo, color);
+
+                if (!hasColorOption) {
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      title={`No disponible en color ${COLOR_LABELS[color]}`}
+                      className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-full border border-neutral-100 bg-neutral-50 px-5 text-sm font-medium text-neutral-300 line-through"
+                    >
+                      <span
+                        className={`h-3.5 w-3.5 rounded-full border opacity-40 ${
+                          color === "negro"
+                            ? "border-neutral-500 bg-neutral-900"
+                            : "border-neutral-300 bg-white"
+                        }`}
+                      />
+                      {COLOR_LABELS[color]}
+                    </button>
+                  );
+                }
+
                 return (
                   <button
                     key={color}
@@ -313,7 +379,7 @@ export function ProductDetailClient({
                     className={`inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition ${
                       active
                         ? "border-neutral-950 bg-neutral-950 text-white"
-                        : "border-neutral-200 bg-white text-neutral-900 hover:border-neutral-400"
+                        : "border-neutral-200 bg-white text-neutral-900 hover:border-brand"
                     } ${!available ? "opacity-55" : ""}`}
                     aria-pressed={active}
                   >
@@ -356,7 +422,7 @@ export function ProductDetailClient({
             <div className="grid grid-cols-5 gap-2">
               {sizes.map((size) => {
                 const inStock = isVariantInStock(
-                  stockBase,
+                  liveStock,
                   producto.tipo,
                   selectedColor,
                   size
@@ -524,6 +590,7 @@ export function ProductDetailClient({
                 <Link
                   key={item.id}
                   href={`/producto/${item.id}`}
+                  prefetch={true}
                   className="group block"
                 >
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-neutral-100">
@@ -534,7 +601,13 @@ export function ProductDetailClient({
                       loading="lazy"
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                     />
-                    <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-neutral-900">
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/80 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={CLUB_CREST_SRC[item.club]}
+                        alt={`Escudo de ${CLUB_SHORT_LABELS[item.club]}`}
+                        className="h-3.5 w-3.5 shrink-0 object-contain"
+                      />
                       {CLUB_SHORT_LABELS[item.club]}
                     </span>
                   </div>
