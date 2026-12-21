@@ -24,11 +24,11 @@ import {
   CLUB_CREST_SRC,
   CLUB_LABELS,
   CLUB_SHORT_LABELS,
-  COLOR_LABELS,
   SIZE_CHART,
   TIPO_LABELS,
   formatPriceARS,
   getAvailableColorsForProduct,
+  getColorDisplayLabel,
   getProductImagesForColor,
   getVisibleSizesForType,
   hasAnyStockForColor,
@@ -206,7 +206,11 @@ export function ProductDetailClient({
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Columna izquierda: Galería (1 o varias imágenes: frente / espalda) */}
         <div className="lg:col-span-7">
-          <div className="relative overflow-hidden rounded-3xl bg-neutral-100">
+          <div
+            onContextMenu={(event) => event.preventDefault()}
+            onDragStart={(event) => event.preventDefault()}
+            className="protected-media relative overflow-hidden rounded-3xl bg-neutral-100 select-none"
+          >
             {/* Barras de progreso discretas arriba cuando hay varias fotos */}
             {hasMultipleImages && (
               <div className="absolute top-3 right-3 left-3 z-10 flex gap-1.5">
@@ -233,7 +237,8 @@ export function ProductDetailClient({
                 alt={`${producto.nombre}${
                   hasMultipleImages ? ` - foto ${activeImageIndex + 1}` : ""
                 }`}
-                className="h-full w-full object-cover"
+                draggable={false}
+                className="protected-media pointer-events-none h-full w-full object-cover select-none"
               />
             </div>
 
@@ -278,9 +283,11 @@ export function ProductDetailClient({
                     key={`${url}-${idx}`}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
+                    onContextMenu={(event) => event.preventDefault()}
+                    onDragStart={(event) => event.preventDefault()}
                     aria-label={`Ver foto ${idx + 1}`}
                     aria-current={isActive ? "true" : undefined}
-                    className={`aspect-[4/5] overflow-hidden rounded-2xl bg-neutral-100 transition ${
+                    className={`protected-media aspect-[4/5] overflow-hidden rounded-2xl bg-neutral-100 transition select-none ${
                       isActive
                         ? "ring-2 ring-brand ring-offset-2"
                         : "opacity-70 hover:opacity-100"
@@ -290,7 +297,8 @@ export function ProductDetailClient({
                     <img
                       src={url}
                       alt={`${producto.nombre} miniatura ${idx + 1}`}
-                      className="h-full w-full object-cover"
+                      draggable={false}
+                      className="protected-media pointer-events-none h-full w-full object-cover select-none"
                     />
                   </button>
                 );
@@ -333,69 +341,71 @@ export function ProductDetailClient({
             </span>
           </div>
 
-          {/* Selector de Color */}
-          <div className="mt-7">
-            <div className="mb-2.5 flex items-center justify-between text-xs">
-              <span className="font-medium text-neutral-600">Elegí color</span>
-              <span className="font-semibold text-neutral-950">
-                {COLOR_LABELS[selectedColor]}
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              {(["negro", "blanco"] as const).map((color) => {
-                const hasColorOption = availableColors.includes(color);
-                const active = hasColorOption && selectedColor === color;
-                const available =
-                  hasColorOption &&
-                  hasAnyStockForColor(liveStock, producto.tipo, color);
-
-                if (!hasColorOption) {
+          {/* Selector de Color (solo si tiene más de un color; si es único, lo informa limpio) */}
+          {availableColors.length > 1 ? (
+            <div className="mt-7">
+              <div className="mb-2.5 flex items-center justify-between text-xs">
+                <span className="font-medium text-neutral-600">Elegí color</span>
+                <span className="font-semibold text-neutral-950">
+                  {getColorDisplayLabel(selectedColor, producto.color_personalizado)}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {availableColors.map((color) => {
+                  const active = selectedColor === color;
+                  const available = hasAnyStockForColor(
+                    liveStock,
+                    producto.tipo,
+                    color
+                  );
+                  const colorText = getColorDisplayLabel(
+                    color,
+                    producto.color_personalizado
+                  );
                   return (
                     <button
                       key={color}
                       type="button"
-                      disabled
-                      aria-disabled="true"
-                      title={`No disponible en color ${COLOR_LABELS[color]}`}
-                      className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-full border border-neutral-100 bg-neutral-50 px-5 text-sm font-medium text-neutral-300 line-through"
+                      onClick={() => handleColorChange(color)}
+                      className={`inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition ${
+                        active
+                          ? "border-neutral-950 bg-neutral-950 text-white"
+                          : "border-neutral-200 bg-white text-neutral-900 hover:border-brand"
+                      } ${!available ? "opacity-55" : ""}`}
+                      aria-pressed={active}
                     >
                       <span
-                        className={`h-3.5 w-3.5 rounded-full border opacity-40 ${
+                        className={`h-3.5 w-3.5 rounded-full border ${
                           color === "negro"
                             ? "border-neutral-500 bg-neutral-900"
-                            : "border-neutral-300 bg-white"
+                            : color === "blanco"
+                              ? "border-neutral-300 bg-white"
+                              : "border-brand/50 bg-gradient-to-tr from-brand via-neutral-800 to-amber-400"
                         }`}
                       />
-                      {COLOR_LABELS[color]}
+                      {colorText}
                     </button>
                   );
-                }
-
-                return (
-                  <button
-                    key={color}
-                    type="button"
-                    onClick={() => handleColorChange(color)}
-                    className={`inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition ${
-                      active
-                        ? "border-neutral-950 bg-neutral-950 text-white"
-                        : "border-neutral-200 bg-white text-neutral-900 hover:border-brand"
-                    } ${!available ? "opacity-55" : ""}`}
-                    aria-pressed={active}
-                  >
-                    <span
-                      className={`h-3.5 w-3.5 rounded-full border ${
-                        color === "negro"
-                          ? "border-neutral-500 bg-neutral-900"
-                          : "border-neutral-300 bg-white"
-                      }`}
-                    />
-                    {COLOR_LABELS[color]}
-                  </button>
-                );
-              })}
+                })}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="mt-7 flex items-center justify-between rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-xs">
+              <span className="font-medium text-neutral-600">Color</span>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-neutral-950">
+                <span
+                  className={`h-3 w-3 rounded-full border ${
+                    selectedColor === "negro"
+                      ? "border-neutral-600 bg-neutral-950"
+                      : selectedColor === "blanco"
+                        ? "border-neutral-300 bg-white"
+                        : "border-brand/50 bg-gradient-to-tr from-brand via-neutral-800 to-amber-400"
+                  }`}
+                />
+                {getColorDisplayLabel(selectedColor, producto.color_personalizado)}
+              </span>
+            </div>
+          )}
 
           {/* Selector de Talle */}
           <div className="mt-6">
@@ -593,13 +603,18 @@ export function ProductDetailClient({
                   prefetch={true}
                   className="group block"
                 >
-                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-neutral-100">
+                  <div
+                    onContextMenu={(event) => event.preventDefault()}
+                    onDragStart={(event) => event.preventDefault()}
+                    className="protected-media relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-neutral-100 select-none"
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.imagen_url}
                       alt={item.nombre}
                       loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                      draggable={false}
+                      className="protected-media pointer-events-none h-full w-full object-cover transition duration-500 select-none group-hover:scale-[1.03]"
                     />
                     <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/80 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

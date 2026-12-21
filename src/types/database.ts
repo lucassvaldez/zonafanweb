@@ -2,9 +2,9 @@ export type Club = "river" | "boca" | "argentina";
 
 export type GarmentType = "remera" | "musculosa";
 
-export type GarmentColor = "negro" | "blanco";
+export type GarmentColor = "negro" | "blanco" | "otro";
 
-export type ProductColorOption = "negro" | "blanco" | "ambos";
+export type ProductColorOption = "negro" | "blanco" | "ambos" | "otro";
 
 export type ProductColorImages = Partial<Record<GarmentColor, string[]>>;
 
@@ -27,6 +27,7 @@ export interface ProductoRow {
   club: Club;
   tipo: GarmentType;
   color: ProductColorOption;
+  color_personalizado?: string | null;
   imagen_url: string;
   imagenes_urls?: string[] | null;
   imagenes_por_color?: ProductColorImages | null;
@@ -44,6 +45,7 @@ export interface CartItem {
   club: Club;
   tipo: GarmentType;
   color: GarmentColor;
+  colorLabel?: string;
   talleVisible: VisibleSize;
   talleReal: RealSize;
   imagenUrl: string;

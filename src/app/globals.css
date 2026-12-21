@@ -28,3 +28,10 @@ body {
   background-color: rgba(45, 166, 212, 0.2);
   color: #0a0a0a;
 }
+
+.protected-media {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}

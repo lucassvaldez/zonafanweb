@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { COLOR_LABELS, REAL_SIZE_ORDER } from "@/lib/stock";
+import { COLOR_LABELS, COLOR_ORDER, REAL_SIZE_ORDER } from "@/lib/stock";
 import type { GarmentColor, GarmentType, StockBaseRow } from "@/types/database";
 
 interface StockSwitchesPanelProps {
@@ -14,7 +14,7 @@ interface StockSwitchesPanelProps {
 function sortRows(rows: StockBaseRow[]): StockBaseRow[] {
   return [...rows].sort((a, b) => {
     if (a.tipo !== b.tipo) return a.tipo === "remera" ? -1 : 1;
-    if (a.color !== b.color) return a.color === "negro" ? -1 : 1;
+    if (a.color !== b.color) return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
     return REAL_SIZE_ORDER[a.talle_real] - REAL_SIZE_ORDER[b.talle_real];
   });
 }
@@ -91,16 +91,16 @@ export function StockSwitchesPanel({
   }[] = [
     {
       tipo: "remera",
-      title: "Remeras Oversize",
-      subtitle: "Talles reales S, M, L, XL y 2XL sobre prenda lisa base.",
-      colors: ["negro", "blanco"],
+      title: "Remeras Oversize / Camisetas",
+      subtitle: "Talles S, M, L, XL y 2XL sobre prenda base (negro, blanco u otro color).",
+      colors: ["negro", "blanco", "otro"],
     },
     {
       tipo: "musculosa",
       title: "Musculosas",
       subtitle:
-        "Talles S, M, L, XL y 2XL sobre prenda lisa base (negro y blanco).",
-      colors: ["negro", "blanco"],
+        "Talles S, M, L, XL y 2XL sobre prenda base (negro, blanco u otro color).",
+      colors: ["negro", "blanco", "otro"],
     },
   ];
 
@@ -136,7 +136,7 @@ export function StockSwitchesPanel({
             <p className="mt-1 text-xs text-neutral-500">{section.subtitle}</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {section.colors.map((color) => {
               const colorRows = rows.filter(
                 (r) => r.tipo === section.tipo && r.color === color
@@ -152,11 +152,15 @@ export function StockSwitchesPanel({
                       className={`h-3.5 w-3.5 rounded-full border ${
                         color === "negro"
                           ? "border-neutral-700 bg-neutral-950"
-                          : "border-neutral-300 bg-white"
+                          : color === "blanco"
+                            ? "border-neutral-300 bg-white"
+                            : "border-brand/50 bg-gradient-to-tr from-brand via-neutral-800 to-amber-400"
                       }`}
                     />
                     <h3 className="text-sm font-semibold text-neutral-950">
-                      Color {COLOR_LABELS[color]}
+                      {color === "otro"
+                        ? "Otro color (Camisetas)"
+                        : `Color ${COLOR_LABELS[color]}`}
                     </h3>
                   </div>
 

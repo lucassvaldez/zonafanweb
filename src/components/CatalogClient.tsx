@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, X, Sparkles } from "lucide-react";
+import { ChevronDown, Search, X, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { HeroBanner } from "@/components/HeroBanner";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
@@ -67,7 +67,7 @@ export function CatalogClient({
     club !== "todos" || tipo !== "todos" || search.trim().length > 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
       {/* Banner discreto si aún no hay .env.local */}
       {isDemoMode && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
@@ -118,7 +118,7 @@ export function CatalogClient({
       {/* Barra de filtros estilo editorial referencia */}
       <section
         aria-label="Filtros del catálogo"
-        className="mb-8 flex flex-col gap-3 rounded-3xl border border-neutral-200 bg-white p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between"
+        className="mb-6 flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-3 sm:mb-8 sm:rounded-3xl sm:p-4 lg:flex-row lg:items-center lg:justify-between"
       >
         {/* Buscador */}
         <div className="relative w-full lg:max-w-xs">
@@ -143,9 +143,56 @@ export function CatalogClient({
           )}
         </div>
 
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-          {/* Filtro Club (pills oscuras con escudo estilo banner) */}
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por club">
+        {/* Filtros mobile: 2 desplegables compactos 50/50% */}
+        <div className="grid grid-cols-2 gap-2 sm:hidden">
+          <div className="relative">
+            <select
+              value={club}
+              onChange={(event) => setClub(event.target.value as ClubFilter)}
+              aria-label="Filtrar por club"
+              className={`h-10 w-full appearance-none rounded-full border pr-8 pl-3.5 text-xs font-semibold transition focus:ring-2 focus:ring-brand focus:outline-none ${
+                club !== "todos"
+                  ? "border-brand bg-brand/5 text-neutral-950"
+                  : "border-neutral-200 bg-white text-neutral-800"
+              }`}
+            >
+              <option value="todos">Club: Todos</option>
+              <option value="river">River Plate</option>
+              <option value="boca">Boca Juniors</option>
+              <option value="argentina" disabled>
+                Argentina (Próx.)
+              </option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+          </div>
+
+          <div className="relative">
+            <select
+              value={tipo}
+              onChange={(event) => setTipo(event.target.value as TipoFilter)}
+              aria-label="Filtrar por tipo de prenda"
+              className={`h-10 w-full appearance-none rounded-full border pr-8 pl-3.5 text-xs font-semibold transition focus:ring-2 focus:ring-brand focus:outline-none ${
+                tipo !== "todos"
+                  ? "border-brand bg-brand/5 text-neutral-950"
+                  : "border-neutral-200 bg-white text-neutral-800"
+              }`}
+            >
+              <option value="todos">Prenda: Todas</option>
+              <option value="remera">Remera oversize</option>
+              <option value="musculosa">Musculosa</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+          </div>
+        </div>
+
+        {/* Filtros desktop: pills con escudo */}
+        <div className="hidden flex-wrap items-center gap-2.5 sm:flex lg:justify-end">
+          {/* Filtro Club */}
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Filtrar por club"
+          >
             {CLUB_TABS.map((tab) => {
               const active = club === tab.value;
               const crestSrc =
@@ -158,7 +205,7 @@ export function CatalogClient({
                     type="button"
                     disabled
                     aria-disabled="true"
-                    className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full border border-neutral-800/60 bg-neutral-950/60 px-3.5 text-xs font-medium text-neutral-400"
+                    className="inline-flex h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-full border border-neutral-800/60 bg-neutral-950/60 px-3.5 text-xs font-medium text-neutral-400"
                   >
                     {crestSrc && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -182,10 +229,10 @@ export function CatalogClient({
                     key={tab.value}
                     type="button"
                     onClick={() => setClub(tab.value)}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                    className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
                       active
                         ? "border-brand bg-neutral-950 text-white ring-2 ring-brand/35"
-                        : "border-neutral-800 bg-neutral-950/90 text-neutral-200 hover:border-brand hover:text-white"
+                        : "border-neutral-800/80 bg-neutral-900/80 text-neutral-300 opacity-85 hover:border-brand hover:text-white hover:opacity-100"
                     }`}
                     aria-pressed={active}
                   >
@@ -205,9 +252,9 @@ export function CatalogClient({
                   key={tab.value}
                   type="button"
                   onClick={() => setClub(tab.value)}
-                  className={`h-9 rounded-full border px-4 text-xs font-medium transition ${
+                  className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-semibold transition ${
                     active
-                      ? "border-neutral-950 bg-neutral-950 text-white"
+                      ? "border-brand bg-brand text-white"
                       : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-neutral-950"
                   }`}
                   aria-pressed={active}
@@ -218,10 +265,14 @@ export function CatalogClient({
             })}
           </div>
 
-          <span className="hidden h-5 w-px bg-neutral-200 sm:inline-block" aria-hidden="true" />
+          <span className="h-5 w-px bg-neutral-200" aria-hidden="true" />
 
           {/* Filtro Tipo */}
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por tipo de prenda">
+          <div
+            className="flex items-center gap-1.5"
+            role="group"
+            aria-label="Filtrar por tipo de prenda"
+          >
             {TIPO_TABS.map((tab) => {
               const active = tipo === tab.value;
               return (
@@ -229,9 +280,9 @@ export function CatalogClient({
                   key={tab.value}
                   type="button"
                   onClick={() => setTipo(tab.value)}
-                  className={`h-9 rounded-full border px-4 text-xs font-medium transition ${
+                  className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-medium transition ${
                     active
-                      ? "border-neutral-950 bg-neutral-950 text-white"
+                      ? "border-neutral-950 bg-neutral-950 text-white shadow-xs"
                       : "border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-brand hover:text-neutral-950"
                   }`}
                   aria-pressed={active}
@@ -268,7 +319,7 @@ export function CatalogClient({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
           {filteredProducts.map((producto) => (
             <ProductCard
               key={producto.id}

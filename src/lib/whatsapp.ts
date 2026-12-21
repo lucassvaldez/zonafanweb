@@ -21,7 +21,8 @@ export function getWhatsAppNumber(): string {
 export function formatWhatsAppOrderMessage(items: readonly CartItem[]): string {
   const lines = items.map((item) => {
     const qtySuffix = item.cantidad > 1 ? ` x${item.cantidad}` : "";
-    return `• ${item.nombre} - Talle ${item.talleVisible} - Color ${item.color}${qtySuffix}`;
+    const colorText = item.colorLabel?.trim() || item.color;
+    return `• ${item.nombre} - Talle ${item.talleVisible} - Color ${colorText}${qtySuffix}`;
   });
 
   return ["Hola! Quiero hacer este pedido:", "", ...lines].join("\n");

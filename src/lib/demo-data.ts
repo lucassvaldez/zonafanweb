@@ -17,6 +17,12 @@ export const DEMO_STOCK_BASE: StockBaseRow[] = [
   { id: "demo-rem-bla-l", tipo: "remera", color: "blanco", talle_real: "L", disponible: true },
   { id: "demo-rem-bla-xl", tipo: "remera", color: "blanco", talle_real: "XL", disponible: false },
   { id: "demo-rem-bla-2xl", tipo: "remera", color: "blanco", talle_real: "2XL", disponible: true },
+  // Remeras / Camisetas otro color
+  { id: "demo-rem-otr-s", tipo: "remera", color: "otro", talle_real: "S", disponible: true },
+  { id: "demo-rem-otr-m", tipo: "remera", color: "otro", talle_real: "M", disponible: true },
+  { id: "demo-rem-otr-l", tipo: "remera", color: "otro", talle_real: "L", disponible: true },
+  { id: "demo-rem-otr-xl", tipo: "remera", color: "otro", talle_real: "XL", disponible: true },
+  { id: "demo-rem-otr-2xl", tipo: "remera", color: "otro", talle_real: "2XL", disponible: true },
   // Musculosas negras
   { id: "demo-mus-neg-s", tipo: "musculosa", color: "negro", talle_real: "S", disponible: true },
   { id: "demo-mus-neg-m", tipo: "musculosa", color: "negro", talle_real: "M", disponible: true },
@@ -29,6 +35,12 @@ export const DEMO_STOCK_BASE: StockBaseRow[] = [
   { id: "demo-mus-bla-l", tipo: "musculosa", color: "blanco", talle_real: "L", disponible: true },
   { id: "demo-mus-bla-xl", tipo: "musculosa", color: "blanco", talle_real: "XL", disponible: true },
   { id: "demo-mus-bla-2xl", tipo: "musculosa", color: "blanco", talle_real: "2XL", disponible: false },
+  // Musculosas otro color
+  { id: "demo-mus-otr-s", tipo: "musculosa", color: "otro", talle_real: "S", disponible: true },
+  { id: "demo-mus-otr-m", tipo: "musculosa", color: "otro", talle_real: "M", disponible: true },
+  { id: "demo-mus-otr-l", tipo: "musculosa", color: "otro", talle_real: "L", disponible: true },
+  { id: "demo-mus-otr-xl", tipo: "musculosa", color: "otro", talle_real: "XL", disponible: true },
+  { id: "demo-mus-otr-2xl", tipo: "musculosa", color: "otro", talle_real: "2XL", disponible: true },
 ];
 
 export const DEMO_PRODUCTOS: ProductoRow[] = [

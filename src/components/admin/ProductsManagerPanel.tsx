@@ -18,6 +18,10 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  applyBrandWatermark,
+  type WatermarkMode,
+} from "@/lib/watermark";
+import {
   CLUB_CREST_SRC,
   CLUB_LABELS,
   CLUB_SHORT_LABELS,
@@ -53,6 +57,7 @@ interface FormState {
   club: Club;
   tipo: GarmentType;
   color: ProductColorOption;
+  colorPersonalizado: string;
   precio: string;
   descripcion: string;
   activo: boolean;
@@ -64,6 +69,7 @@ const EMPTY_FORM: FormState = {
   club: "river",
   tipo: "remera",
   color: "ambos",
+  colorPersonalizado: "",
   precio: "",
   descripcion: "",
   activo: true,
@@ -101,6 +107,9 @@ export function ProductsManagerPanel({
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [negroGallery, setNegroGallery] = useState<GalleryItem[]>([]);
   const [blancoGallery, setBlancoGallery] = useState<GalleryItem[]>([]);
+  const [otroGallery, setOtroGallery] = useState<GalleryItem[]>([]);
+  const [applyWatermark, setApplyWatermark] = useState(true);
+  const [watermarkMode, setWatermarkMode] = useState<WatermarkMode>("corner");
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -109,16 +118,21 @@ export function ProductsManagerPanel({
   } | null>(null);
   const negroInputRef = useRef<HTMLInputElement | null>(null);
   const blancoInputRef = useRef<HTMLInputElement | null>(null);
+  const otroInputRef = useRef<HTMLInputElement | null>(null);
   const nextIdRef = useRef(1);
 
-  const derivedColor: ProductColorOption | null =
-    negroGallery.length > 0 && blancoGallery.length > 0
-      ? "ambos"
-      : negroGallery.length > 0
-        ? "negro"
-        : blancoGallery.length > 0
-          ? "blanco"
-          : null;
+  const activeColorLabels: string[] = [];
+  if (negroGallery.length > 0) activeColorLabels.push("Negro");
+  if (blancoGallery.length > 0) activeColorLabels.push("Blanco");
+  if (otroGallery.length > 0) {
+    activeColorLabels.push(form.colorPersonalizado.trim() || "Otro color");
+  }
+  const activeColorsSummary =
+    activeColorLabels.length === 0
+      ? "Subí al menos una foto"
+      : activeColorLabels.length === 1
+        ? `Solo ${activeColorLabels[0]}`
+        : activeColorLabels.join(" · ");
 
   const clubCounts: Record<Club, number> = {
     river: products.filter((p) => p.club === "river").length,
@@ -134,26 +148,33 @@ export function ProductsManagerPanel({
   function resetForm() {
     revokeGalleryBlobs(negroGallery);
     revokeGalleryBlobs(blancoGallery);
+    revokeGalleryBlobs(otroGallery);
     setForm(EMPTY_FORM);
     setNegroGallery([]);
     setBlancoGallery([]);
+    setOtroGallery([]);
     if (negroInputRef.current) negroInputRef.current.value = "";
     if (blancoInputRef.current) blancoInputRef.current.value = "";
+    if (otroInputRef.current) otroInputRef.current.value = "";
   }
 
   function startEdit(producto: ProductoRow) {
     revokeGalleryBlobs(negroGallery);
     revokeGalleryBlobs(blancoGallery);
+    revokeGalleryBlobs(otroGallery);
 
     const byColor = producto.imagenes_por_color ?? {};
     let nextNegro = toExistingItems(byColor.negro, `ex-n-${producto.id}`);
     let nextBlanco = toExistingItems(byColor.blanco, `ex-b-${producto.id}`);
+    let nextOtro = toExistingItems(byColor.otro, `ex-o-${producto.id}`);
 
     // Compatibilidad con productos cargados antes de tener fotos por color
-    if (nextNegro.length === 0 && nextBlanco.length === 0) {
+    if (nextNegro.length === 0 && nextBlanco.length === 0 && nextOtro.length === 0) {
       const legacy = getProductImages(producto);
       if (producto.color === "blanco") {
         nextBlanco = toExistingItems(legacy, `leg-b-${producto.id}`);
+      } else if (producto.color === "otro") {
+        nextOtro = toExistingItems(legacy, `leg-o-${producto.id}`);
       } else {
         nextNegro = toExistingItems(legacy, `leg-n-${producto.id}`);
       }
@@ -165,15 +186,18 @@ export function ProductsManagerPanel({
       club: producto.club,
       tipo: producto.tipo,
       color: producto.color,
+      colorPersonalizado: producto.color_personalizado ?? "",
       precio: producto.precio !== null ? String(producto.precio) : "",
       descripcion: producto.descripcion ?? "",
       activo: producto.activo,
     });
     setNegroGallery(nextNegro);
     setBlancoGallery(nextBlanco);
+    setOtroGallery(nextOtro);
     setFeedback(null);
     if (negroInputRef.current) negroInputRef.current.value = "";
     if (blancoInputRef.current) blancoInputRef.current.value = "";
+    if (otroInputRef.current) otroInputRef.current.value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -184,8 +208,18 @@ export function ProductsManagerPanel({
     const fileList = event.target.files;
     if (!fileList || fileList.length === 0) return;
 
-    const current = color === "negro" ? negroGallery : blancoGallery;
-    const setter = color === "negro" ? setNegroGallery : setBlancoGallery;
+    const current =
+      color === "negro"
+        ? negroGallery
+        : color === "blanco"
+          ? blancoGallery
+          : otroGallery;
+    const setter =
+      color === "negro"
+        ? setNegroGallery
+        : color === "blanco"
+          ? setBlancoGallery
+          : setOtroGallery;
 
     setFeedback(null);
     const remainingSlots = MAX_IMAGES_PER_COLOR - current.length;
@@ -237,7 +271,12 @@ export function ProductsManagerPanel({
   }
 
   function removeGalleryItem(color: GarmentColor, id: string) {
-    const setter = color === "negro" ? setNegroGallery : setBlancoGallery;
+    const setter =
+      color === "negro"
+        ? setNegroGallery
+        : color === "blanco"
+          ? setBlancoGallery
+          : setOtroGallery;
     setter((prev) => {
       const target = prev.find((item) => item.id === id);
       if (target && target.kind === "new") {
@@ -252,7 +291,12 @@ export function ProductsManagerPanel({
     index: number,
     direction: -1 | 1
   ) {
-    const setter = color === "negro" ? setNegroGallery : setBlancoGallery;
+    const setter =
+      color === "negro"
+        ? setNegroGallery
+        : color === "blanco"
+          ? setBlancoGallery
+          : setOtroGallery;
     const nextIndex = index + direction;
     setter((prev) => {
       if (nextIndex < 0 || nextIndex >= prev.length) return prev;
@@ -276,14 +320,18 @@ export function ProductsManagerPanel({
         continue;
       }
 
+      const fileToUpload = applyWatermark
+        ? await applyBrandWatermark(item.file, { mode: watermarkMode })
+        : item.file;
+
       const ext =
-        item.file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
+        fileToUpload.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
         "jpg";
       const uniquePath = `${color}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from("productos")
-        .upload(uniquePath, item.file, {
+        .upload(uniquePath, fileToUpload, {
           cacheControl: "3600",
           upsert: false,
         });
@@ -318,10 +366,10 @@ export function ProductsManagerPanel({
       return;
     }
 
-    if (negroGallery.length + blancoGallery.length === 0) {
+    if (negroGallery.length + blancoGallery.length + otroGallery.length === 0) {
       setFeedback({
         type: "error",
-        text: "Subí al menos una imagen (negro o blanco).",
+        text: "Subí al menos una imagen (negro, blanco u otro color).",
       });
       return;
     }
@@ -355,24 +403,44 @@ export function ProductsManagerPanel({
         return;
       }
 
+      const otroRes = await uploadGallery(supabase, otroGallery, "otro");
+      if (otroRes.error) {
+        setFeedback({ type: "error", text: otroRes.error });
+        return;
+      }
+
       const byColorPayload: ProductColorImages = {};
       if (negroRes.urls.length > 0) byColorPayload.negro = negroRes.urls;
       if (blancoRes.urls.length > 0) byColorPayload.blanco = blancoRes.urls;
+      if (otroRes.urls.length > 0) byColorPayload.otro = otroRes.urls;
+
+      const uploadedColorsCount =
+        (negroRes.urls.length > 0 ? 1 : 0) +
+        (blancoRes.urls.length > 0 ? 1 : 0) +
+        (otroRes.urls.length > 0 ? 1 : 0);
 
       const finalColor: ProductColorOption =
-        negroRes.urls.length > 0 && blancoRes.urls.length > 0
+        uploadedColorsCount > 1
           ? "ambos"
           : negroRes.urls.length > 0
             ? "negro"
-            : "blanco";
+            : blancoRes.urls.length > 0
+              ? "blanco"
+              : "otro";
 
-      const allUrls = Array.from(new Set([...negroRes.urls, ...blancoRes.urls]));
+      const allUrls = Array.from(
+        new Set([...negroRes.urls, ...blancoRes.urls, ...otroRes.urls])
+      );
 
       const payload = {
         nombre: cleanName,
         club: form.club,
         tipo: form.tipo,
         color: finalColor,
+        color_personalizado:
+          otroRes.urls.length > 0
+            ? form.colorPersonalizado.trim() || null
+            : null,
         imagen_url: allUrls[0],
         imagenes_urls: allUrls,
         imagenes_por_color: byColorPayload,
@@ -523,9 +591,29 @@ export function ProductsManagerPanel({
 
   function renderColorUploader(color: GarmentColor) {
     const isNegro = color === "negro";
-    const items = isNegro ? negroGallery : blancoGallery;
-    const inputRef = isNegro ? negroInputRef : blancoInputRef;
+    const isBlanco = color === "blanco";
+    const isOtro = color === "otro";
+    const items = isNegro
+      ? negroGallery
+      : isBlanco
+        ? blancoGallery
+        : otroGallery;
+    const inputRef = isNegro
+      ? negroInputRef
+      : isBlanco
+        ? blancoInputRef
+        : otroInputRef;
     const inputId = `product-image-upload-${color}`;
+    const titleLabel = isNegro
+      ? "Fotos color Negro"
+      : isBlanco
+        ? "Fotos color Blanco"
+        : "Fotos Otro color (Camisetas)";
+    const emptyButtonLabel = isNegro
+      ? "Subir fotos (negro)"
+      : isBlanco
+        ? "Subir fotos (blanco)"
+        : "Subir fotos (otro color)";
 
     return (
       <div className="rounded-2xl border border-neutral-200 bg-neutral-50/70 p-3.5">
@@ -535,20 +623,37 @@ export function ProductsManagerPanel({
               className={`h-3 w-3 rounded-full border ${
                 isNegro
                   ? "border-neutral-700 bg-neutral-950"
-                  : "border-neutral-300 bg-white"
+                  : isBlanco
+                    ? "border-neutral-300 bg-white"
+                    : "border-brand/50 bg-gradient-to-tr from-brand via-neutral-800 to-amber-400"
               }`}
             />
             <label
               htmlFor={inputId}
               className="text-xs font-semibold text-neutral-900"
             >
-              Fotos color {isNegro ? "Negro" : "Blanco"}
+              {titleLabel}
             </label>
           </div>
           <span className="text-[11px] font-medium text-neutral-500">
             {items.length}/{MAX_IMAGES_PER_COLOR}
           </span>
         </div>
+
+        {isOtro && (
+          <div className="mb-3">
+            <input
+              type="text"
+              value={form.colorPersonalizado}
+              onChange={(event) =>
+                setForm({ ...form, colorPersonalizado: event.target.value })
+              }
+              placeholder="Nombre del color (ej: Titular, Azul y oro, Rojo...)"
+              aria-label="Nombre del color personalizado"
+              className="h-9 w-full rounded-full border border-neutral-200 bg-white px-3.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none"
+            />
+          </div>
+        )}
 
         {items.length > 0 && (
           <div className="mb-3 grid grid-cols-3 gap-2">
@@ -629,9 +734,7 @@ export function ProductsManagerPanel({
           }`}
         >
           <Upload className="h-3.5 w-3.5" />
-          {items.length === 0
-            ? `Subir fotos (${isNegro ? "negro" : "blanco"})`
-            : "Agregar más"}
+          {items.length === 0 ? emptyButtonLabel : "Agregar más"}
         </label>
       </div>
     );
@@ -748,10 +851,8 @@ export function ProductsManagerPanel({
                 <span className="mb-1.5 block text-xs font-semibold text-neutral-700">
                   Colores activos (auto)
                 </span>
-                <div className="flex h-10 items-center rounded-full border border-neutral-200 bg-neutral-100/80 px-4 text-xs font-semibold text-neutral-800">
-                  {derivedColor
-                    ? PRODUCT_COLOR_OPTION_LABELS[derivedColor]
-                    : "Subí al menos una foto"}
+                <div className="flex h-10 items-center truncate rounded-full border border-neutral-200 bg-neutral-100/80 px-4 text-xs font-semibold text-neutral-800">
+                  {activeColorsSummary}
                 </div>
               </div>
 
@@ -779,10 +880,59 @@ export function ProductsManagerPanel({
             <div className="space-y-3">
               {renderColorUploader("negro")}
               {renderColorUploader("blanco")}
+              {renderColorUploader("otro")}
               <p className="text-[11px] text-neutral-500">
-                Si solo subís fotos en un color, el otro queda deshabilitado
-                automáticamente para el cliente. JPG, PNG o WEBP hasta 5 MB c/u.
+                Si solo subís fotos en un color, el resto no se muestra al
+                cliente. JPG, PNG o WEBP hasta 5 MB c/u.
               </p>
+            </div>
+
+            {/* Protección con marca de agua automática */}
+            <div className="space-y-2.5 rounded-2xl border border-neutral-200 bg-neutral-50/70 p-3.5">
+              <label className="flex cursor-pointer items-center justify-between gap-3">
+                <div>
+                  <span className="block text-xs font-semibold text-neutral-900">
+                    Aplicar marca de agua automática
+                  </span>
+                  <span className="block text-[11px] text-neutral-500">
+                    Estampa tu logo ZF + ícono de Instagram + @zona.fann antes
+                    de subir cada foto nueva.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={applyWatermark}
+                  onChange={(e) => setApplyWatermark(e.target.checked)}
+                  className="h-4 w-4 shrink-0 accent-neutral-950"
+                />
+              </label>
+
+              {applyWatermark && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setWatermarkMode("corner")}
+                    className={`h-8 rounded-full border px-3 text-[11px] font-semibold transition ${
+                      watermarkMode === "corner"
+                        ? "border-neutral-950 bg-neutral-950 text-white"
+                        : "border-neutral-200 bg-white text-neutral-700 hover:border-brand"
+                    }`}
+                  >
+                    Esquina inferior
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWatermarkMode("corner_and_pattern")}
+                    className={`h-8 rounded-full border px-3 text-[11px] font-semibold transition ${
+                      watermarkMode === "corner_and_pattern"
+                        ? "border-neutral-950 bg-neutral-950 text-white"
+                        : "border-neutral-200 bg-white text-neutral-700 hover:border-brand"
+                    }`}
+                  >
+                    Esquina + trama suave
+                  </button>
+                </div>
+              )}
             </div>
 
             <div>
@@ -945,6 +1095,11 @@ export function ProductsManagerPanel({
                 const photoCount = getProductImages(producto).length;
                 const negroCount = producto.imagenes_por_color?.negro?.length ?? 0;
                 const blancoCount = producto.imagenes_por_color?.blanco?.length ?? 0;
+                const otroCount = producto.imagenes_por_color?.otro?.length ?? 0;
+                const countBadges: string[] = [];
+                if (negroCount > 0) countBadges.push(`N:${negroCount}`);
+                if (blancoCount > 0) countBadges.push(`B:${blancoCount}`);
+                if (otroCount > 0) countBadges.push(`O:${otroCount}`);
 
                 return (
                   <div
@@ -985,16 +1140,19 @@ export function ProductsManagerPanel({
                           >
                             {producto.activo ? "Visible" : "Oculto"}
                           </span>
-                          {(negroCount > 0 || blancoCount > 0) && (
+                          {countBadges.length > 0 && (
                             <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
-                              N:{negroCount} · B:{blancoCount}
+                              {countBadges.join(" · ")}
                             </span>
                           )}
                         </div>
                         <p className="mt-0.5 text-xs text-neutral-500">
                           {CLUB_LABELS[producto.club]} ·{" "}
                           {TIPO_LABELS[producto.tipo]} ·{" "}
-                          {PRODUCT_COLOR_OPTION_LABELS[producto.color]}
+                          {producto.color === "otro" &&
+                          producto.color_personalizado?.trim()
+                            ? producto.color_personalizado.trim()
+                            : PRODUCT_COLOR_OPTION_LABELS[producto.color]}
                         </p>
                         <p className="mt-0.5 text-xs font-medium text-neutral-700">
                           {priceLabel ?? "Sin precio (A pedido)"}

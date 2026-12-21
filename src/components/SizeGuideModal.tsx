@@ -29,31 +29,31 @@ export function SizeGuideModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/70 p-3 backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="size-guide-title"
     >
       <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xl sm:p-8"
+        className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xl sm:p-6 md:p-7"
         onClick={(event) => event.stopPropagation()}
       >
-        {/* Encabezado */}
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-900">
-              <Ruler className="h-5 w-5" />
+        {/* Encabezado compacto */}
+        <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand sm:h-10 sm:w-10">
+              <Ruler className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
             <div>
               <h2
                 id="size-guide-title"
-                className="text-lg font-semibold tracking-tight text-neutral-950"
+                className="text-base font-bold tracking-tight text-neutral-950 sm:text-lg"
               >
                 Guía de Talles
               </h2>
-              <p className="text-xs text-neutral-500">
-                Medidas expresadas en centímetros (cm)
+              <p className="text-[11px] text-neutral-500 sm:text-xs">
+                Medidas en centímetros (cm)
               </p>
             </div>
           </div>
@@ -61,24 +61,24 @@ export function SizeGuideModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar guía de talles"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Contenido 2 columnas */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {/* Columna 1: Esquema visual */}
-          <div className="flex flex-col rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
-            <h3 className="mb-2 text-center text-xs font-semibold tracking-wider text-neutral-700 uppercase">
+        {/* Contenido: compacto horizontal en mobile, 2 columnas en desktop */}
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-5">
+          {/* Columna 1: Esquema visual + leyenda */}
+          <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-3 md:flex-col md:items-stretch md:gap-3 md:p-4">
+            <h3 className="hidden text-center text-[11px] font-semibold tracking-wider text-neutral-700 uppercase md:block">
               Cómo medir tu prenda
             </h3>
 
-            <div className="flex flex-1 items-center justify-center py-2">
+            <div className="w-[112px] shrink-0 md:mx-auto md:w-full md:max-w-[215px]">
               <svg
                 viewBox="0 0 280 290"
-                className="h-auto w-full max-w-[230px]"
+                className="h-auto w-full"
                 role="img"
                 aria-label="Esquema de medición: A ancho de axila a axila, B alto del cuello a la base"
               >
@@ -122,34 +122,31 @@ export function SizeGuideModal({
                   x2="202"
                   y2="112"
                   stroke="#2da6d4"
-                  strokeWidth="2"
+                  strokeWidth="2.5"
                   strokeDasharray="5 3"
                 />
-                {/* Flecha izquierda A */}
                 <polyline
                   points="86,106 77,112 86,118"
                   fill="none"
                   stroke="#2da6d4"
-                  strokeWidth="2"
+                  strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {/* Flecha derecha A */}
                 <polyline
                   points="194,106 203,112 194,118"
                   fill="none"
                   stroke="#2da6d4"
-                  strokeWidth="2"
+                  strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {/* Etiqueta A */}
-                <circle cx="140" cy="112" r="13" fill="#2da6d4" />
+                <circle cx="140" cy="112" r="14" fill="#2da6d4" />
                 <text
                   x="140"
                   y="116.5"
                   textAnchor="middle"
-                  fontSize="12"
+                  fontSize="13"
                   fontWeight="700"
                   fill="#FFFFFF"
                 >
@@ -163,34 +160,31 @@ export function SizeGuideModal({
                   x2="108"
                   y2="256"
                   stroke="#2da6d4"
-                  strokeWidth="2"
+                  strokeWidth="2.5"
                   strokeDasharray="5 3"
                 />
-                {/* Flecha superior B */}
                 <polyline
                   points="102,52 108,43 114,52"
                   fill="none"
                   stroke="#2da6d4"
-                  strokeWidth="2"
+                  strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {/* Flecha inferior B */}
                 <polyline
                   points="102,248 108,257 114,248"
                   fill="none"
                   stroke="#2da6d4"
-                  strokeWidth="2"
+                  strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {/* Etiqueta B */}
-                <circle cx="108" cy="176" r="13" fill="#2da6d4" />
+                <circle cx="108" cy="176" r="14" fill="#2da6d4" />
                 <text
                   x="108"
                   y="180.5"
                   textAnchor="middle"
-                  fontSize="12"
+                  fontSize="13"
                   fontWeight="700"
                   fill="#FFFFFF"
                 >
@@ -199,37 +193,44 @@ export function SizeGuideModal({
               </svg>
             </div>
 
-            <div className="mt-2 space-y-2 border-t border-neutral-200 pt-3 text-xs text-neutral-600">
+            <div className="min-w-0 flex-1 space-y-2 text-[11px] leading-snug text-neutral-600 md:border-t md:border-neutral-200 md:pt-3 md:text-xs">
+              <p className="font-semibold tracking-wider text-neutral-700 uppercase md:hidden">
+                Cómo medir
+              </p>
               <div className="flex items-start gap-2">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand text-[9px] font-bold text-white md:h-5 md:w-5 md:text-[10px]">
                   A
                 </span>
                 <p>
                   <strong className="text-neutral-950">Ancho:</strong> de axila
-                  a axila, con la prenda extendida sobre una superficie plana.
+                  a axila, prenda extendida en plano.
                 </p>
               </div>
               <div className="flex items-start gap-2">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand text-[9px] font-bold text-white md:h-5 md:w-5 md:text-[10px]">
                   B
                 </span>
                 <p>
-                  <strong className="text-neutral-950">Alto:</strong> desde el
-                  cuello hasta la base inferior de la prenda.
+                  <strong className="text-neutral-950">Alto:</strong> del cuello
+                  hasta la base inferior.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Columna 2: Tabla de medidas */}
-          <div className="flex flex-col justify-between gap-4">
+          {/* Columna 2: Tabla de medidas + tip compacto */}
+          <div className="flex flex-col justify-between gap-3">
             <div className="overflow-hidden rounded-2xl border border-neutral-200">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-neutral-50 text-[11px] font-semibold tracking-wider text-neutral-600 uppercase">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-neutral-50 text-[10px] font-semibold tracking-wider text-neutral-600 uppercase sm:text-[11px]">
                   <tr>
-                    <th className="px-4 py-3">Talle</th>
-                    <th className="px-4 py-3 text-center">Ancho (A)</th>
-                    <th className="px-4 py-3 text-center">Alto (B)</th>
+                    <th className="px-3 py-2 sm:px-4 sm:py-2.5">Talle</th>
+                    <th className="px-3 py-2 text-center sm:px-4 sm:py-2.5">
+                      Ancho (A)
+                    </th>
+                    <th className="px-3 py-2 text-center sm:px-4 sm:py-2.5">
+                      Alto (B)
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200 bg-white">
@@ -244,11 +245,13 @@ export function SizeGuideModal({
                             : "text-neutral-900"
                         }
                       >
-                        <td className="px-4 py-3 font-semibold">{row.talle}</td>
-                        <td className="px-4 py-3 text-center font-medium">
+                        <td className="px-3 py-2 font-semibold sm:px-4 sm:py-2.5">
+                          {row.talle}
+                        </td>
+                        <td className="px-3 py-2 text-center font-medium sm:px-4 sm:py-2.5">
                           {row.ancho} cm
                         </td>
-                        <td className="px-4 py-3 text-center font-medium">
+                        <td className="px-3 py-2 text-center font-medium sm:px-4 sm:py-2.5">
                           {row.alto} cm
                         </td>
                       </tr>
@@ -258,28 +261,18 @@ export function SizeGuideModal({
               </table>
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-xs leading-relaxed text-neutral-600">
-              <p className="font-semibold text-neutral-950">
-                Tip para elegir tu talle
-              </p>
-              <p className="mt-1">
-                Medí una remera o musculosa tuya que te quede cómoda apoyada en
-                una mesa y comparala con la tabla. Las medidas pueden variar
-                ±1 a 2 cm por confección.
-              </p>
+            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-3 text-[11px] leading-snug text-neutral-600">
+              <strong className="text-neutral-950">Tip:</strong> medí una prenda
+              tuya apoyada en una mesa y comparala (±1 a 2 cm por confección). Si
+              dudás entre dos talles, escribinos por WhatsApp.
             </div>
-
-            <p className="text-[11px] text-neutral-500">
-              ¿Dudás entre dos talles? Escribinos por WhatsApp y te ayudamos a
-              elegir antes de confirmar tu pedido.
-            </p>
           </div>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 h-11 w-full rounded-full bg-neutral-950 text-sm font-medium text-white transition hover:bg-neutral-800"
+          className="mt-4 h-10 w-full rounded-full bg-neutral-950 text-xs font-semibold text-white transition hover:bg-brand sm:mt-5 sm:h-11 sm:text-sm"
         >
           Entendido
         </button>

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicClient } from "@/lib/supabase/public";
 import { DEMO_PRODUCTOS, DEMO_STOCK_BASE } from "@/lib/demo-data";
-import { REAL_SIZE_ORDER } from "@/lib/stock";
+import { COLOR_ORDER, REAL_SIZE_ORDER } from "@/lib/stock";
 import type { ProductoRow, StockBaseRow } from "@/types/database";
 
 export interface CatalogData {
@@ -13,12 +13,12 @@ export interface CatalogData {
 }
 
 const PRODUCT_SELECT_FIELDS =
-  "id, nombre, club, tipo, color, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at";
+  "id, nombre, club, tipo, color, color_personalizado, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at";
 
 export function sortStockRows(rows: StockBaseRow[]): StockBaseRow[] {
   return [...rows].sort((a, b) => {
     if (a.tipo !== b.tipo) return a.tipo === "remera" ? -1 : 1;
-    if (a.color !== b.color) return a.color === "negro" ? -1 : 1;
+    if (a.color !== b.color) return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
     return REAL_SIZE_ORDER[a.talle_real] - REAL_SIZE_ORDER[b.talle_real];
   });
 }

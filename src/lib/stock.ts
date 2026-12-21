@@ -38,13 +38,32 @@ export const TIPO_LABELS: Record<GarmentType, string> = {
 export const COLOR_LABELS: Record<GarmentColor, string> = {
   negro: "Negro",
   blanco: "Blanco",
+  otro: "Otro color",
 };
 
 export const PRODUCT_COLOR_OPTION_LABELS: Record<ProductColorOption, string> = {
   ambos: "Negro y Blanco",
   negro: "Solo Negro",
   blanco: "Solo Blanco",
+  otro: "Otro color",
 };
+
+export const COLOR_ORDER: Record<GarmentColor, number> = {
+  negro: 1,
+  blanco: 2,
+  otro: 3,
+};
+
+export function getColorDisplayLabel(
+  color: GarmentColor,
+  customColor?: string | null
+): string {
+  if (color === "otro") {
+    const clean = customColor?.trim();
+    return clean && clean.length > 0 ? clean : COLOR_LABELS.otro;
+  }
+  return COLOR_LABELS[color];
+}
 
 export const STANDARD_SIZES: readonly VisibleSize[] = [
   "S",
@@ -114,13 +133,15 @@ export function getAvailableColorsForProduct(
 ): readonly GarmentColor[] {
   const hasNegro = normalizeUrlList(imagenesPorColor?.negro).length > 0;
   const hasBlanco = normalizeUrlList(imagenesPorColor?.blanco).length > 0;
+  const hasOtro = normalizeUrlList(imagenesPorColor?.otro).length > 0;
 
   // Si el producto tiene fotos cargadas por color, la disponibilidad de cada color
   // depende directamente de si tiene fotos subidas.
-  if (hasNegro || hasBlanco) {
+  if (hasNegro || hasBlanco || hasOtro) {
     const colors: GarmentColor[] = [];
     if (hasNegro) colors.push("negro");
     if (hasBlanco) colors.push("blanco");
+    if (hasOtro) colors.push("otro");
     return colors;
   }
 
@@ -194,6 +215,7 @@ export function getProductImages(
   const fromByColor = normalizeUrlList([
     ...(producto.imagenes_por_color?.negro ?? []),
     ...(producto.imagenes_por_color?.blanco ?? []),
+    ...(producto.imagenes_por_color?.otro ?? []),
   ]);
   if (fromByColor.length > 0) {
     return fromByColor;

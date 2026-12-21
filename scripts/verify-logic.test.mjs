@@ -251,4 +251,40 @@ test("getAvailableColorsForProduct deshabilita automáticamente el color sin fot
     Array.from(stock.getAvailableColorsForProduct("negro", {})),
     ["negro"]
   );
+  assert.deepEqual(
+    Array.from(
+      stock.getAvailableColorsForProduct("otro", {
+        otro: ["https://cdn/camiseta.jpg"],
+      })
+    ),
+    ["otro"]
+  );
+});
+
+test("soporte de 'otro' color con nombre personalizado en UI y WhatsApp", () => {
+  assert.equal(stock.getColorDisplayLabel("otro", "Titular"), "Titular");
+  assert.equal(stock.getColorDisplayLabel("otro", "  "), "Otro color");
+  assert.equal(stock.getColorDisplayLabel("negro", "Ignorado"), "Negro");
+
+  const msg = whatsapp.formatWhatsAppOrderMessage([
+    {
+      key: "c1__otro__L",
+      productoId: "c1",
+      nombre: "Camiseta Boca 2026",
+      club: "boca",
+      tipo: "remera",
+      color: "otro",
+      colorLabel: "Titular",
+      talleVisible: "L",
+      talleReal: "L",
+      imagenUrl: "https://cdn/camiseta.jpg",
+      precio: null,
+      cantidad: 1,
+    },
+  ]);
+
+  assert.equal(
+    msg,
+    "Hola! Quiero hacer este pedido:\n\n• Camiseta Boca 2026 - Talle L - Color Titular"
+  );
 });

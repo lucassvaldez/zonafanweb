@@ -149,6 +149,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       club: producto.club,
       tipo: producto.tipo,
       color,
+      colorLabel:
+        color === "otro"
+          ? producto.color_personalizado?.trim() || "otro"
+          : color,
       talleVisible,
       talleReal,
       imagenUrl: getProductImagesForColor(producto, color)[0] ?? producto.imagen_url,

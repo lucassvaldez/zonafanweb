@@ -7,10 +7,10 @@ import { useCart } from "@/context/CartContext";
 import {
   CLUB_CREST_SRC,
   CLUB_SHORT_LABELS,
-  COLOR_LABELS,
   TIPO_LABELS,
   formatPriceARS,
   getAvailableColorsForProduct,
+  getColorDisplayLabel,
   getProductImagesForColor,
   getVisibleSizesForType,
   hasAnyStockForColor,
@@ -145,19 +145,22 @@ export function ProductCard({
   }
 
   return (
-    <article className="group flex h-full flex-col rounded-[28px] border border-neutral-200/90 bg-white p-3.5 shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition hover:shadow-[0_14px_38px_rgba(0,0,0,0.1)]">
+    <article className="group flex h-full flex-col rounded-2xl border border-neutral-200/90 bg-white p-2 shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition hover:shadow-[0_14px_38px_rgba(0,0,0,0.1)] sm:rounded-[28px] sm:p-3.5">
       {/* Imagen (cambia según el color seleccionado) */}
       <Link
         href={`/producto/${producto.id}`}
         prefetch={true}
-        className="relative block aspect-[4/5] w-full overflow-hidden rounded-2xl bg-neutral-100"
+        onContextMenu={(event) => event.preventDefault()}
+        onDragStart={(event) => event.preventDefault()}
+        className="protected-media relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-neutral-100 select-none sm:rounded-2xl"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={images[safeImageIndex] ?? producto.imagen_url}
-          alt={`${producto.nombre} - ${COLOR_LABELS[selectedColor]}`}
+          alt={`${producto.nombre} - ${getColorDisplayLabel(selectedColor, producto.color_personalizado)}`}
           loading="lazy"
-          className={`h-full w-full object-cover transition duration-500 ${
+          draggable={false}
+          className={`protected-media pointer-events-none h-full w-full object-cover transition duration-500 select-none ${
             hasMultipleImages && safeImageIndex === 0
               ? "md:group-hover:opacity-0"
               : "group-hover:scale-[1.03]"
@@ -171,79 +174,66 @@ export function ProductCard({
             src={images[1]}
             alt={`${producto.nombre} - vista alternativa`}
             loading="lazy"
+            draggable={false}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover opacity-0 transition duration-500 md:block md:group-hover:opacity-100"
+            className="protected-media pointer-events-none absolute inset-0 hidden h-full w-full object-cover opacity-0 transition duration-500 select-none md:block md:group-hover:opacity-100"
           />
         )}
 
         {/* Pill oscura de club con escudo (arriba izquierda) */}
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/80 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md">
+        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-neutral-950/80 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm backdrop-blur-md sm:top-3 sm:left-3 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={CLUB_CREST_SRC[producto.club]}
             alt={`Escudo de ${CLUB_SHORT_LABELS[producto.club]}`}
-            className="h-3.5 w-3.5 shrink-0 object-contain"
+            className="h-3 w-3 shrink-0 object-contain sm:h-3.5 sm:w-3.5"
           />
           {CLUB_SHORT_LABELS[producto.club]}
         </span>
 
-        {/* Swatches circulares de color (arriba derecha, estilo referencia) */}
-        <div
-          className="absolute top-3 right-3 flex items-center gap-1.5 rounded-full border border-black/5 bg-white/85 px-2 py-1.5 shadow-sm backdrop-blur-xs"
-          role="group"
-          aria-label="Elegir color"
-        >
-          {(["negro", "blanco"] as const).map((color) => {
-            const hasColorOption = availableColors.includes(color);
-            const active = hasColorOption && selectedColor === color;
-            const available =
-              hasColorOption &&
-              hasAnyStockForColor(stockBase, producto.tipo, color);
+        {/* Swatches circulares de color (solo si el modelo tiene ambos colores) */}
+        {availableColors.length > 1 && (
+          <div
+            className="absolute top-2 right-2 flex items-center gap-1 rounded-full border border-black/5 bg-white/85 px-1.5 py-1 shadow-sm backdrop-blur-xs sm:top-3 sm:right-3 sm:gap-1.5 sm:px-2 sm:py-1.5"
+            role="group"
+            aria-label="Elegir color"
+          >
+            {availableColors.map((color) => {
+              const active = selectedColor === color;
+              const available = hasAnyStockForColor(
+                stockBase,
+                producto.tipo,
+                color
+              );
+              const colorText = getColorDisplayLabel(
+                color,
+                producto.color_personalizado
+              );
 
-            if (!hasColorOption) {
               return (
                 <button
                   key={color}
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  title={`No disponible en color ${COLOR_LABELS[color]}`}
-                  aria-label={`Color ${COLOR_LABELS[color]} no disponible`}
-                  className={`relative h-4 w-4 cursor-not-allowed rounded-full border opacity-35 ${
+                  onClick={(event) => handleColorChange(event, color)}
+                  title={`Color ${colorText}${!available ? " (sin stock)" : ""}`}
+                  aria-label={`Color ${colorText}`}
+                  aria-pressed={active}
+                  className={`h-3.5 w-3.5 rounded-full border transition sm:h-4 sm:w-4 ${
                     color === "negro"
                       ? "border-neutral-700 bg-neutral-950"
-                      : "border-neutral-400 bg-white"
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-1/2 h-[1.5px] w-5 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-red-500"
-                  />
-                </button>
+                      : color === "blanco"
+                        ? "border-neutral-300 bg-white"
+                        : "border-brand/50 bg-gradient-to-tr from-brand via-neutral-800 to-amber-400"
+                  } ${
+                    active
+                      ? "ring-2 ring-brand ring-offset-1"
+                      : "hover:scale-110"
+                  } ${!available ? "opacity-45" : ""}`}
+                />
               );
-            }
-
-            return (
-              <button
-                key={color}
-                type="button"
-                onClick={(event) => handleColorChange(event, color)}
-                title={`Color ${COLOR_LABELS[color]}${!available ? " (sin stock)" : ""}`}
-                aria-label={`Color ${COLOR_LABELS[color]}`}
-                aria-pressed={active}
-                className={`h-4 w-4 rounded-full border transition ${
-                  color === "negro"
-                    ? "border-neutral-700 bg-neutral-950"
-                    : "border-neutral-300 bg-white"
-                } ${
-                  active
-                    ? "ring-2 ring-brand ring-offset-1"
-                    : "hover:scale-110"
-                } ${!available ? "opacity-45" : ""}`}
-              />
-            );
-          })}
-        </div>
+            })}
+          </div>
+        )}
 
         {/* Controles multi-foto */}
         {hasMultipleImages && (
@@ -252,17 +242,17 @@ export function ProductCard({
               type="button"
               onClick={handlePrevImage}
               aria-label="Foto anterior"
-              className="absolute top-1/2 left-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-sm transition hover:bg-white md:opacity-0 md:group-hover:opacity-100"
+              className="absolute top-1/2 left-1.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-sm transition hover:bg-white sm:left-2 sm:h-7 sm:w-7 md:opacity-0 md:group-hover:opacity-100"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
             <button
               type="button"
               onClick={handleNextImage}
               aria-label="Siguiente foto"
-              className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-sm transition hover:bg-white md:opacity-0 md:group-hover:opacity-100"
+              className="absolute top-1/2 right-1.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-sm transition hover:bg-white sm:right-2 sm:h-7 sm:w-7 md:opacity-0 md:group-hover:opacity-100"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
             <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 backdrop-blur-xs">
               {images.map((_, idx) => (
@@ -288,51 +278,54 @@ export function ProductCard({
               hasMultipleImages ? "bottom-10" : "bottom-3"
             }`}
           >
-            Sin stock ({COLOR_LABELS[selectedColor]})
+            Sin stock ({getColorDisplayLabel(selectedColor, producto.color_personalizado)})
           </span>
         )}
       </Link>
 
       {/* Cuerpo estilo card de referencia */}
-      <div className="mt-4 flex flex-1 flex-col px-0.5">
+      <div className="mt-2.5 flex flex-1 flex-col px-0.5 sm:mt-4">
         {/* Título + Precio */}
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
           <Link
             href={`/producto/${producto.id}`}
             prefetch={false}
-            className="line-clamp-1 text-[15px] font-bold tracking-tight text-neutral-950 transition hover:text-brand"
+            className="line-clamp-1 text-[13px] font-bold tracking-tight text-neutral-950 transition hover:text-brand sm:text-[15px]"
           >
             {producto.nombre}
           </Link>
-          <span className="shrink-0 text-[15px] font-bold tracking-tight text-neutral-950">
+          <span className="shrink-0 text-[13px] font-bold tracking-tight text-neutral-950 sm:text-[15px]">
             {formattedPrice ?? "A pedido"}
           </span>
         </div>
 
         {/* Subtítulo tipo de prenda */}
-        <p className="mt-0.5 text-xs text-neutral-500">
-          {TIPO_LABELS[producto.tipo]} · {COLOR_LABELS[selectedColor]}
+        <p className="mt-0.5 truncate text-[11px] text-neutral-500 sm:text-xs">
+          {TIPO_LABELS[producto.tipo]} ·{" "}
+          {getColorDisplayLabel(selectedColor, producto.color_personalizado)}
         </p>
 
         {/* Encabezado talle + Guía de talles */}
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-neutral-900">
-            Elegir talle
+        <div className="mt-2.5 flex items-center justify-between gap-1.5 sm:mt-4 sm:gap-2">
+          <span className="text-[11px] font-semibold text-neutral-900 sm:text-xs">
+            <span className="sm:hidden">Talle</span>
+            <span className="hidden sm:inline">Elegir talle</span>
           </span>
           {onOpenSizeGuide && (
             <button
               type="button"
               onClick={() => onOpenSizeGuide(effectiveSize)}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 underline underline-offset-2 transition hover:text-brand"
+              className="inline-flex items-center gap-1 text-[10px] font-medium text-neutral-600 underline underline-offset-2 transition hover:text-brand sm:text-[11px]"
             >
               <Ruler className="h-3 w-3" />
-              Guía de talles
+              <span className="sm:hidden">Guía</span>
+              <span className="hidden sm:inline">Guía de talles</span>
             </button>
           )}
         </div>
 
         {/* Selector de talle (cajas redondeadas estilo referencia) */}
-        <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+        <div className="mt-2 grid grid-cols-5 gap-1 sm:mt-2.5 sm:gap-1.5">
           {sizes.map((size) => {
             const inStock = isVariantInStock(
               stockBase,
@@ -348,7 +341,7 @@ export function ProductCard({
                 type="button"
                 disabled={!inStock}
                 onClick={() => setSelectedSize(size)}
-                className={`h-9 rounded-xl text-xs font-semibold transition ${
+                className={`h-7 rounded-lg text-[10px] font-semibold tracking-tighter transition sm:h-9 sm:rounded-xl sm:text-xs sm:tracking-normal ${
                   active
                     ? "border-2 border-neutral-950 bg-white text-neutral-950 shadow-xs"
                     : inStock
@@ -368,20 +361,22 @@ export function ProductCard({
           type="button"
           onClick={handleAddToOrder}
           disabled={!effectiveSize}
-          className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 text-xs font-semibold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+          className="mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[11px] font-semibold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 sm:mt-4 sm:h-11 sm:gap-2 sm:text-xs"
         >
           {justAdded ? (
             <>
-              <Check className="h-4 w-4" />
-              Agregado al pedido
+              <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="sm:hidden">Agregado</span>
+              <span className="hidden sm:inline">Agregado al pedido</span>
             </>
           ) : effectiveSize ? (
             <>
-              <ShoppingBag className="h-4 w-4" />
-              Agregar al pedido
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="sm:hidden">Agregar</span>
+              <span className="hidden sm:inline">Agregar al pedido</span>
             </>
           ) : (
-            "Sin stock en este color"
+            "Sin stock"
           )}
         </button>
       </div>

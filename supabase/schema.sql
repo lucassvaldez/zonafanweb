@@ -35,7 +35,7 @@ $$;
 create table if not exists public.stock_base (
   id uuid primary key default gen_random_uuid(),
   tipo text not null check (tipo in ('remera', 'musculosa')),
-  color text not null check (color in ('negro', 'blanco')),
+  color text not null check (color in ('negro', 'blanco', 'otro')),
   talle_real text not null,
   disponible boolean not null default true,
   updated_at timestamptz not null default now(),
@@ -51,7 +51,7 @@ create trigger trg_stock_base_updated_at
   for each row
   execute function public.set_updated_at();
 
--- Seed inicial idempotente de las 20 combinaciones base
+-- Seed inicial idempotente de las 30 combinaciones base
 insert into public.stock_base (tipo, color, talle_real, disponible)
 values
   -- Remeras oversize negras
@@ -66,6 +66,12 @@ values
   ('remera', 'blanco', 'L', true),
   ('remera', 'blanco', 'XL', true),
   ('remera', 'blanco', '2XL', true),
+  -- Remeras / Camisetas otro color
+  ('remera', 'otro', 'S', true),
+  ('remera', 'otro', 'M', true),
+  ('remera', 'otro', 'L', true),
+  ('remera', 'otro', 'XL', true),
+  ('remera', 'otro', '2XL', true),
   -- Musculosas negras
   ('musculosa', 'negro', 'S', true),
   ('musculosa', 'negro', 'M', true),
@@ -77,7 +83,13 @@ values
   ('musculosa', 'blanco', 'M', true),
   ('musculosa', 'blanco', 'L', true),
   ('musculosa', 'blanco', 'XL', true),
-  ('musculosa', 'blanco', '2XL', true)
+  ('musculosa', 'blanco', '2XL', true),
+  -- Musculosas otro color
+  ('musculosa', 'otro', 'S', true),
+  ('musculosa', 'otro', 'M', true),
+  ('musculosa', 'otro', 'L', true),
+  ('musculosa', 'otro', 'XL', true),
+  ('musculosa', 'otro', '2XL', true)
 on conflict (tipo, color, talle_real) do nothing;
 
 -- -----------------------------------------------------------------------------
@@ -92,7 +104,8 @@ create table if not exists public.productos (
   nombre text not null check (char_length(trim(nombre)) > 0),
   club text not null check (club in ('river', 'boca', 'argentina')),
   tipo text not null check (tipo in ('remera', 'musculosa')),
-  color text not null default 'ambos' check (color in ('negro', 'blanco', 'ambos')),
+  color text not null default 'ambos' check (color in ('negro', 'blanco', 'ambos', 'otro')),
+  color_personalizado text null,
   imagen_url text not null check (char_length(trim(imagen_url)) > 0),
   imagenes_urls text[] not null default '{}'::text[],
   imagenes_por_color jsonb not null default '{}'::jsonb,

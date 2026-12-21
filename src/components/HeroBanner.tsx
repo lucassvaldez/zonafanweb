@@ -13,6 +13,7 @@ interface HeroBannerProps {
 const CLUB_CARDS: readonly {
   club: Club;
   title: string;
+  shortTitle: string;
   subtitle: string;
   crestSrc: string;
   comingSoon?: boolean;
@@ -20,18 +21,21 @@ const CLUB_CARDS: readonly {
   {
     club: "river",
     title: "River Plate",
+    shortTitle: "River",
     subtitle: "Remeras oversize & musculosas",
     crestSrc: "/brand/img/river.svg",
   },
   {
     club: "boca",
     title: "Boca Juniors",
+    shortTitle: "Boca",
     subtitle: "Remeras oversize & musculosas",
     crestSrc: "/brand/img/boca.svg",
   },
   {
     club: "argentina",
     title: "Argentina",
+    shortTitle: "Argentina",
     subtitle: "Próximamente",
     crestSrc: "/brand/img/argentina.svg",
     comingSoon: true,
@@ -56,7 +60,7 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
   return (
     <section
       aria-label="Banner principal Zona Fan"
-      className="relative mb-10 overflow-hidden rounded-3xl bg-neutral-950 text-white"
+      className="relative mb-5 overflow-hidden rounded-2xl bg-neutral-950 text-white sm:mb-7 sm:rounded-3xl"
     >
       {/* Imagen de fondo real + overlays para máxima legibilidad */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -72,72 +76,76 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-950/60 via-transparent to-neutral-950/20"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-950/65 via-transparent to-neutral-950/25"
       />
 
-      <div className="relative grid grid-cols-1 gap-8 px-6 py-10 sm:px-10 sm:py-12 lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-12 lg:py-14">
+      <div className="relative grid grid-cols-1 gap-3 px-4 py-4 sm:gap-6 sm:px-8 sm:py-7 lg:grid-cols-12 lg:items-center lg:gap-8 lg:px-10 lg:py-8">
         {/* Columna izquierda: Mensaje principal */}
         <div className="lg:col-span-7">
           <a
             href="https://www.instagram.com/zona.fann/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white backdrop-blur-xs transition hover:border-brand hover:bg-brand hover:text-white"
+            className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 text-[11px] font-semibold text-white backdrop-blur-xs transition hover:border-brand hover:bg-brand hover:text-white sm:h-8 sm:gap-2 sm:px-3.5 sm:text-xs"
           >
-            <InstagramIcon className="h-4 w-4 shrink-0" />
+            <InstagramIcon className="h-3.5 w-3.5 shrink-0" />
             Instagram: @zona.fann
           </a>
 
-          <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl lg:leading-[1.08]">
+          <h1 className="mt-2.5 text-[22px] leading-[1.12] font-extrabold tracking-tight text-white sm:mt-3.5 sm:text-3xl lg:text-[38px] lg:leading-[1.08]">
             Vestí y llevá tus colores a todos lados
           </h1>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-neutral-300 sm:text-base">
+          <p className="mt-1.5 max-w-xl text-[12px] leading-snug text-neutral-300 sm:mt-2.5 sm:text-sm sm:leading-relaxed">
             Remeras oversize y musculosas de tu equipo, 100% algodón 24.1.
             <br />
             Talles de S al 2XL en negro y blanco.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          {/* CTAs: 50/50% en mobile, en línea desde sm */}
+          <div className="mt-3.5 grid grid-cols-2 gap-2 sm:mt-5 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
             <button
               type="button"
               onClick={scrollToCatalog}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover"
+              className="inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-hover sm:h-10 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
             >
-              Ver catálogo
-              <ArrowDownRight className="h-4 w-4" />
+              <span className="sm:hidden">Catálogo</span>
+              <span className="hidden sm:inline">Ver catálogo</span>
+              <ArrowDownRight className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             </button>
 
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 text-sm font-medium text-white transition hover:border-brand hover:bg-brand/15"
+              className="inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-3 text-xs font-medium text-white transition hover:border-brand hover:bg-brand/15 sm:h-10 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
             >
-              <WhatsAppIcon className="h-4 w-4" />
-              Consultar por WhatsApp
+              <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+              <span className="sm:hidden">Consultar</span>
+              <span className="hidden sm:inline">Consultar por WhatsApp</span>
             </a>
           </div>
 
-          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-neutral-300">
-            <span className="inline-flex items-center gap-1.5">
-              <Shirt className="h-3.5 w-3.5 text-brand" />
-              Diseños exclusivos
+          {/* Beneficios: 3 columnas compactas en mobile, fila simple desde sm */}
+          <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-neutral-950/45 px-2 py-2 text-center backdrop-blur-xs sm:mt-5 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:text-left sm:backdrop-blur-none">
+            <span className="flex flex-col items-center gap-0.5 text-[9.5px] leading-tight text-neutral-200 sm:flex-row sm:gap-1.5 sm:text-xs sm:text-neutral-300">
+              <Shirt className="h-3.5 w-3.5 shrink-0 text-brand" />
+              <span>Diseños exclusivos</span>
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-              Talles S al 2XL
+            <span className="flex flex-col items-center gap-0.5 text-[9.5px] leading-tight text-neutral-200 sm:flex-row sm:gap-1.5 sm:text-xs sm:text-neutral-300">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand" />
+              <span>Talles S al 2XL</span>
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Truck className="h-3.5 w-3.5 text-brand" />
-              Envíos a todo el país
+            <span className="flex flex-col items-center gap-0.5 text-[9.5px] leading-tight text-neutral-200 sm:flex-row sm:gap-1.5 sm:text-xs sm:text-neutral-300">
+              <Truck className="h-3.5 w-3.5 shrink-0 text-brand" />
+              <span>Envíos a todo el país</span>
             </span>
           </div>
         </div>
 
-        {/* Columna derecha: Bento grid (2 cuadradas arriba + Argentina abajo) */}
+        {/* Columna derecha: 3 botones horizontales (33% c/u) en mobile, bento 2+1 en desktop */}
         <div className="lg:col-span-5">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-2.5">
             {CLUB_CARDS.map((card) =>
               card.comingSoon ? (
                 <button
@@ -145,26 +153,23 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
                   type="button"
                   disabled
                   aria-disabled="true"
-                  className="col-span-2 flex w-full cursor-not-allowed items-center justify-between rounded-2xl border border-white/15 bg-neutral-950/45 px-5 py-4 text-left opacity-80 backdrop-blur-md"
+                  aria-label={`${card.title} próximamente`}
+                  className="flex h-11 w-full cursor-not-allowed flex-row items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-neutral-950/45 px-2 opacity-80 backdrop-blur-md sm:col-span-2 sm:h-auto sm:justify-between sm:gap-2 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-left"
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={card.crestSrc}
                       alt={`Escudo de ${card.title}`}
-                      className="h-9 w-9 shrink-0 object-contain opacity-80"
+                      className="h-5 w-5 shrink-0 object-contain opacity-75 sm:h-8 sm:w-8 sm:opacity-80"
                     />
-                    <div>
-                      <p className="text-sm font-semibold text-neutral-200">
-                        {card.title}
-                      </p>
-                      <p className="text-xs text-neutral-500">
-                        {card.subtitle}
-                      </p>
-                    </div>
+                    <p className="hidden truncate text-sm font-semibold text-neutral-200 sm:block">
+                      {card.title}
+                    </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-brand/40 bg-brand/15 px-3 py-1 text-[10px] font-semibold tracking-wide text-[#7cd4f5] uppercase">
-                    Próximamente
+                  <span className="shrink-0 rounded-full border border-brand/40 bg-brand/15 px-1.5 py-0.5 text-[8.5px] font-semibold tracking-wide text-[#7cd4f5] uppercase sm:px-3 sm:py-1 sm:text-[10px]">
+                    <span className="sm:hidden">Próx.</span>
+                    <span className="hidden sm:inline">Próximamente</span>
                   </span>
                 </button>
               ) : (
@@ -172,27 +177,34 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
                   key={card.club}
                   type="button"
                   onClick={() => handleClubClick(card.club)}
-                  className="group flex aspect-square w-full flex-col justify-between rounded-2xl border border-white/20 bg-neutral-950/55 p-5 text-left backdrop-blur-md transition hover:border-brand/60 hover:bg-neutral-950/70"
+                  aria-label={`Ver modelos de ${card.title}`}
+                  className="group flex h-11 w-full flex-row items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-neutral-950/55 px-2 text-left backdrop-blur-md transition hover:border-brand/60 hover:bg-neutral-950/70 sm:h-auto sm:min-h-[140px] sm:flex-col sm:items-stretch sm:justify-between sm:rounded-2xl sm:p-4"
                 >
-                  <div className="flex w-full flex-1 items-center justify-center py-2">
+                  <div className="flex shrink-0 items-center justify-center sm:w-full sm:flex-1 sm:py-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={card.crestSrc}
                       alt={`Escudo de ${card.title}`}
-                      className="h-16 w-16 object-contain transition duration-300 group-hover:scale-105 sm:h-20 sm:w-20"
+                      className="h-6 w-6 object-contain transition duration-300 group-hover:scale-105 sm:h-14 sm:w-14"
                     />
                   </div>
-                  <div className="flex w-full items-end justify-between gap-2">
+                  {/* Etiqueta compacta mobile: "Ver" + flechita */}
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-white sm:hidden">
+                    Ver
+                    <ArrowUpRight className="h-3 w-3 text-brand" />
+                  </span>
+                  {/* Contenido completo desktop */}
+                  <div className="hidden w-full items-end justify-between gap-2 sm:flex">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white">
+                      <p className="truncate text-sm font-semibold leading-tight text-white">
                         {card.title}
                       </p>
-                      <p className="mt-0.5 text-xs leading-snug text-neutral-400">
+                      <p className="mt-0.5 text-[11px] leading-snug text-neutral-400">
                         {card.subtitle}
                       </p>
                     </div>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-200 transition group-hover:border-brand group-hover:bg-brand group-hover:text-white">
-                      <ArrowUpRight className="h-4 w-4" />
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-200 transition group-hover:border-brand group-hover:bg-brand group-hover:text-white">
+                      <ArrowUpRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </button>
