@@ -39,6 +39,7 @@ import {
   getProductImages,
   getProductTypeLabel,
   normalizeCustomSizes,
+  sortProductsAlphabetically,
 } from "@/lib/stock";
 import type {
   Club,
@@ -618,8 +619,8 @@ export function ProductsManagerPanel({
           return;
         }
 
-        const next = products.map((p) =>
-          p.id === form.id ? (data as ProductoRow) : p
+        const next = sortProductsAlphabetically(
+          products.map((p) => (p.id === form.id ? (data as ProductoRow) : p))
         );
         setProducts(next);
         onProductsChange(next);
@@ -646,7 +647,10 @@ export function ProductsManagerPanel({
           return;
         }
 
-        const next = [data as ProductoRow, ...products];
+        const next = sortProductsAlphabetically([
+          data as ProductoRow,
+          ...products,
+        ]);
         setProducts(next);
         onProductsChange(next);
         resetForm();

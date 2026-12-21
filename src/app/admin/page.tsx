@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { sortStockRows } from "@/lib/catalog-data";
+import { sortProductsAlphabetically } from "@/lib/stock";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import type { ProductoRow, StockBaseRow } from "@/types/database";
 
@@ -75,11 +76,13 @@ export default async function AdminPage() {
     supabase
       .from("productos")
       .select("id, nombre, slug, club, tipo, color, color_personalizado, es_camiseta_jugador, talles_personalizados, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at")
-      .order("created_at", { ascending: false }),
+      .order("nombre", { ascending: true }),
   ]);
 
   const initialStock = sortStockRows((stockRes.data ?? []) as StockBaseRow[]);
-  const initialProducts = (productosRes.data ?? []) as ProductoRow[];
+  const initialProducts = sortProductsAlphabetically(
+    (productosRes.data ?? []) as ProductoRow[]
+  );
 
   return (
     <AdminDashboard

@@ -385,3 +385,11 @@ export function formatPriceARS(precio: number | null | undefined): string | null
     maximumFractionDigits: 0,
   }).format(precio);
 }
+
+export function sortProductsAlphabetically<
+  T extends Pick<ProductoRow, "nombre">,
+>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" })
+  );
+}

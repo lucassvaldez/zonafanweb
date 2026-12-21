@@ -2,7 +2,11 @@ import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicClient } from "@/lib/supabase/public";
 import { DEMO_PRODUCTOS, DEMO_STOCK_BASE } from "@/lib/demo-data";
-import { COLOR_ORDER, REAL_SIZE_ORDER } from "@/lib/stock";
+import {
+  COLOR_ORDER,
+  REAL_SIZE_ORDER,
+  sortProductsAlphabetically,
+} from "@/lib/stock";
 import { isUuid } from "@/lib/slug";
 import type { ProductoRow, StockBaseRow } from "@/types/database";
 
@@ -27,7 +31,7 @@ export function sortStockRows(rows: StockBaseRow[]): StockBaseRow[] {
 export async function getPublicCatalogData(): Promise<CatalogData> {
   if (!isSupabaseConfigured()) {
     return {
-      productos: DEMO_PRODUCTOS,
+      productos: sortProductsAlphabetically(DEMO_PRODUCTOS),
       stockBase: DEMO_STOCK_BASE,
       isDemoMode: true,
       errorMessage: null,
@@ -41,7 +45,7 @@ export async function getPublicCatalogData(): Promise<CatalogData> {
       .from("productos")
       .select(PRODUCT_SELECT_FIELDS)
       .eq("activo", true)
-      .order("created_at", { ascending: false }),
+      .order("nombre", { ascending: true }),
     supabase
       .from("stock_base")
       .select("id, tipo, color, talle_real, disponible, updated_at"),
@@ -60,7 +64,7 @@ export async function getPublicCatalogData(): Promise<CatalogData> {
   }
 
   return {
-    productos: (productosRes.data ?? []) as ProductoRow[],
+    productos: sortProductsAlphabetically((productosRes.data ?? []) as ProductoRow[]),
     stockBase: sortStockRows((stockRes.data ?? []) as StockBaseRow[]),
     isDemoMode: false,
     errorMessage: null,
