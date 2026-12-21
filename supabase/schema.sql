@@ -113,6 +113,10 @@ create table if not exists public.productos (
   imagenes_urls text[] not null default '{}'::text[],
   imagenes_por_color jsonb not null default '{}'::jsonb,
   precio integer null check (precio is null or precio >= 0),
+  precio_descuento integer null check (
+    precio_descuento is null
+    or (precio is not null and precio_descuento >= 0 and precio_descuento < precio)
+  ),
   descripcion text null,
   activo boolean not null default true,
   created_at timestamptz not null default now(),

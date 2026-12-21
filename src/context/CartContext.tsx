@@ -15,7 +15,11 @@ import type {
   ProductoRow,
   VisibleSize,
 } from "@/types/database";
-import { getProductImagesForColor, mapVisibleSizeToRealSize } from "@/lib/stock";
+import {
+  getProductImagesForColor,
+  getProductPricing,
+  mapVisibleSizeToRealSize,
+} from "@/lib/stock";
 
 const STORAGE_KEY = "zona_fan_cart_v1";
 const EMPTY_CART: CartItem[] = [];
@@ -144,6 +148,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    const pricing = getProductPricing(producto);
     const newItem: CartItem = {
       key,
       productoId: producto.id,
@@ -159,7 +164,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       talleReal,
       esCamisetaJugador: Boolean(producto.es_camiseta_jugador),
       imagenUrl: getProductImagesForColor(producto, color)[0] ?? producto.imagen_url,
-      precio: producto.precio,
+      precio: pricing.effectivePrice,
+      precioOriginal: pricing.hasDiscount ? pricing.originalPrice : null,
       cantidad: 1,
     };
     writeCart([...prev, newItem]);

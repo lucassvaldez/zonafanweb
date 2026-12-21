@@ -37,6 +37,7 @@ import {
   PRODUCT_COLOR_OPTION_LABELS,
   formatPriceARS,
   getProductImages,
+  getProductPricing,
   getProductTypeLabel,
   normalizeCustomSizes,
   sortProductsAlphabetically,
@@ -73,6 +74,7 @@ interface FormState {
   colorPersonalizado: string;
   esCamisetaJugador: boolean;
   precio: string;
+  precioDescuento: string;
   descripcion: string;
   activo: boolean;
 }
@@ -94,6 +96,7 @@ const EMPTY_FORM: FormState = {
   colorPersonalizado: "",
   esCamisetaJugador: false,
   precio: "",
+  precioDescuento: "",
   descripcion: "",
   activo: true,
 };
@@ -222,6 +225,11 @@ export function ProductsManagerPanel({
       colorPersonalizado: producto.color_personalizado ?? "",
       esCamisetaJugador: isPlayerJersey,
       precio: producto.precio !== null ? String(producto.precio) : "",
+      precioDescuento:
+        producto.precio_descuento !== null &&
+        producto.precio_descuento !== undefined
+          ? String(producto.precio_descuento)
+          : "",
       descripcion: producto.descripcion ?? "",
       activo: producto.activo,
     });
@@ -517,7 +525,39 @@ export function ProductsManagerPanel({
     if (parsedPrecio !== null && (Number.isNaN(parsedPrecio) || parsedPrecio < 0)) {
       setFeedback({
         type: "error",
-        text: "El precio debe ser un número entero mayor o igual a 0.",
+        text: "El precio original debe ser un número entero mayor o igual a 0.",
+      });
+      return;
+    }
+
+    const parsedPrecioDescuento = form.precioDescuento.trim()
+      ? Number.parseInt(form.precioDescuento.trim(), 10)
+      : null;
+    if (
+      parsedPrecioDescuento !== null &&
+      (Number.isNaN(parsedPrecioDescuento) || parsedPrecioDescuento < 0)
+    ) {
+      setFeedback({
+        type: "error",
+        text: "El precio con descuento debe ser un número entero mayor o igual a 0.",
+      });
+      return;
+    }
+    if (parsedPrecioDescuento !== null && parsedPrecio === null) {
+      setFeedback({
+        type: "error",
+        text: "Para cargar un precio con descuento, ingresá primero el precio original.",
+      });
+      return;
+    }
+    if (
+      parsedPrecioDescuento !== null &&
+      parsedPrecio !== null &&
+      parsedPrecioDescuento >= parsedPrecio
+    ) {
+      setFeedback({
+        type: "error",
+        text: "El precio con descuento debe ser menor al precio original.",
       });
       return;
     }
@@ -596,6 +636,7 @@ export function ProductsManagerPanel({
         imagenes_urls: allUrls,
         imagenes_por_color: byColorPayload,
         precio: parsedPrecio,
+        precio_descuento: parsedPrecioDescuento,
         descripcion: form.descripcion.trim() || null,
         activo: form.activo,
       };
@@ -1059,34 +1100,90 @@ export function ProductsManagerPanel({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <span className="mb-1.5 block text-xs font-semibold text-neutral-700">
-                  Colores activos (auto)
-                </span>
-                <div className="flex h-10 items-center truncate rounded-full border border-neutral-200 bg-neutral-100/80 px-4 text-xs font-semibold text-neutral-800">
-                  {activeColorsSummary}
+            <div>
+              <span className="mb-1.5 block text-xs font-semibold text-neutral-700">
+                Colores activos (auto)
+              </span>
+              <div className="flex h-10 items-center truncate rounded-full border border-neutral-200 bg-neutral-100/80 px-4 text-xs font-semibold text-neutral-800">
+                {activeColorsSummary}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="prod-precio"
+                    className="mb-1.5 block text-xs font-semibold text-neutral-700"
+                  >
+                    Precio original ARS
+                  </label>
+                  <input
+                    id="prod-precio"
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={form.precio}
+                    onChange={(e) => setForm({ ...form, precio: e.target.value })}
+                    placeholder="Ej: 28000"
+                    className="h-10 w-full rounded-full border border-neutral-200 bg-neutral-50 px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="prod-precio-descuento"
+                    className="mb-1.5 block text-xs font-semibold text-neutral-700"
+                  >
+                    Precio con descuento
+                  </label>
+                  <input
+                    id="prod-precio-descuento"
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={form.precioDescuento}
+                    onChange={(e) =>
+                      setForm({ ...form, precioDescuento: e.target.value })
+                    }
+                    placeholder="Opcional"
+                    className="h-10 w-full rounded-full border border-neutral-200 bg-neutral-50 px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:bg-white focus:outline-none"
+                  />
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="prod-precio"
-                  className="mb-1.5 block text-xs font-semibold text-neutral-700"
-                >
-                  Precio ARS (opcional)
-                </label>
-                <input
-                  id="prod-precio"
-                  type="number"
-                  min={0}
-                  step={1}
-                  value={form.precio}
-                  onChange={(e) => setForm({ ...form, precio: e.target.value })}
-                  placeholder="Ej: 28000"
-                  className="h-10 w-full rounded-full border border-neutral-200 bg-neutral-50 px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:bg-white focus:outline-none"
-                />
-              </div>
+              {form.precioDescuento.trim().length > 0 && (() => {
+                const orig = form.precio.trim()
+                  ? Number.parseInt(form.precio.trim(), 10)
+                  : null;
+                const disc = Number.parseInt(form.precioDescuento.trim(), 10);
+                const preview = getProductPricing({
+                  precio: orig,
+                  precio_descuento: Number.isNaN(disc) ? null : disc,
+                });
+
+                if (preview.hasDiscount && preview.discountPercent !== null) {
+                  return (
+                    <div className="flex items-center gap-2 pl-1 text-[11px] text-neutral-600">
+                      <span className="inline-flex rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">
+                        -{preview.discountPercent}% OFF
+                      </span>
+                      <span>
+                        Se mostrará tachado{" "}
+                        <span className="line-through">
+                          {formatPriceARS(preview.originalPrice)}
+                        </span>
+                      </span>
+                    </div>
+                  );
+                }
+
+                return (
+                  <p className="pl-1 text-[11px] font-medium text-red-600">
+                    Debe ser menor al precio original.
+                  </p>
+                );
+              })()}
             </div>
 
             {/* Booleano: Camiseta versión jugador */}
@@ -1456,7 +1553,9 @@ export function ProductsManagerPanel({
             <div className="space-y-3">
               {filteredProducts.map((producto) => {
                 const isBusy = busyId === producto.id;
-                const priceLabel = formatPriceARS(producto.precio);
+                const pricing = getProductPricing(producto);
+                const priceLabel = formatPriceARS(pricing.effectivePrice);
+                const originalPriceLabel = formatPriceARS(pricing.originalPrice);
                 const photoCount = getProductImages(producto).length;
                 const negroCount = producto.imagenes_por_color?.negro?.length ?? 0;
                 const blancoCount = producto.imagenes_por_color?.blanco?.length ?? 0;
@@ -1532,9 +1631,21 @@ export function ProductsManagerPanel({
                               : " · Sin talles";
                           })()}
                         </p>
-                        <p className="mt-0.5 text-xs font-medium text-neutral-700">
-                          {priceLabel ?? "Sin precio (A pedido)"}
-                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="font-semibold text-neutral-900">
+                            {priceLabel ?? "Sin precio (A pedido)"}
+                          </span>
+                          {pricing.hasDiscount && originalPriceLabel && (
+                            <>
+                              <span className="text-neutral-400 line-through">
+                                {originalPriceLabel}
+                              </span>
+                              <span className="rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                -{pricing.discountPercent}%
+                              </span>
+                            </>
+                          )}
+                        </div>
                         {producto.slug && (
                           <p className="mt-0.5 truncate text-[11px] text-neutral-400">
                             /productos/{producto.slug}

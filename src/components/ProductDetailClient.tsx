@@ -31,6 +31,7 @@ import {
   getAvailableColorsForProduct,
   getColorDisplayLabel,
   getProductImagesForColor,
+  getProductPricing,
   getProductSizeMeasurements,
   getProductSizes,
   getProductTypeLabel,
@@ -197,7 +198,9 @@ export function ProductDetailClient({
     [effectiveSize, liveProducto]
   );
 
-  const formattedPrice = formatPriceARS(producto.precio);
+  const pricing = getProductPricing(producto);
+  const formattedPrice = formatPriceARS(pricing.effectivePrice);
+  const formattedOriginalPrice = formatPriceARS(pricing.originalPrice);
 
   function handleColorChange(color: GarmentColor) {
     setSelectedColor(color);
@@ -415,9 +418,23 @@ export function ProductDetailClient({
             {producto.nombre}
           </h1>
 
-          <p className="mt-2 text-2xl font-bold tracking-tight text-neutral-950">
-            {formattedPrice ?? "Producción a pedido"}
-          </p>
+          {pricing.hasDiscount && formattedOriginalPrice ? (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+              <p className="text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
+                {formattedPrice}
+              </p>
+              <span className="text-base font-medium text-neutral-400 line-through sm:text-lg">
+                {formattedOriginalPrice}
+              </span>
+              <span className="inline-flex items-center rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white shadow-xs">
+                -{pricing.discountPercent}% OFF
+              </span>
+            </div>
+          ) : (
+            <p className="mt-2 text-2xl font-bold tracking-tight text-neutral-950">
+              {formattedPrice ?? "Producción a pedido"}
+            </p>
+          )}
 
           {/* Aviso tipo píldora estilo referencia */}
           <div className="mt-5 flex items-center gap-2.5 rounded-full border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-xs text-neutral-700">
@@ -704,7 +721,9 @@ export function ProductDetailClient({
 
           <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4">
             {related.map((item) => {
-              const itemPrice = formatPriceARS(item.precio);
+              const itemPricing = getProductPricing(item);
+              const itemPrice = formatPriceARS(itemPricing.effectivePrice);
+              const itemOriginalPrice = formatPriceARS(itemPricing.originalPrice);
               return (
                 <Link
                   key={item.id}
@@ -734,15 +753,28 @@ export function ProductDetailClient({
                       />
                       {CLUB_SHORT_LABELS[item.club]}
                     </span>
+                    {itemPricing.hasDiscount &&
+                      itemPricing.discountPercent !== null && (
+                        <span className="absolute bottom-3 left-3 inline-flex items-center rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                          -{itemPricing.discountPercent}% OFF
+                        </span>
+                      )}
                   </div>
                   <h3 className="mt-3 text-sm font-semibold text-neutral-950 group-hover:underline">
                     {item.nombre}
                   </h3>
-                  <div className="mt-1 flex items-center justify-between text-xs text-neutral-500">
-                    <span>{getProductTypeLabel(item)}</span>
-                    <span className="font-semibold text-neutral-900">
-                      {itemPrice ?? "A pedido"}
-                    </span>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-xs text-neutral-500">
+                    <span className="truncate">{getProductTypeLabel(item)}</span>
+                    <div className="flex shrink-0 items-baseline gap-1.5">
+                      {itemPricing.hasDiscount && itemOriginalPrice && (
+                        <span className="text-[11px] text-neutral-400 line-through">
+                          {itemOriginalPrice}
+                        </span>
+                      )}
+                      <span className="font-semibold text-neutral-900">
+                        {itemPrice ?? "A pedido"}
+                      </span>
+                    </div>
                   </div>
                 </Link>
               );

@@ -375,6 +375,51 @@ export function getProductImagesForColor(
   return getProductImages(producto);
 }
 
+export interface ProductPricing {
+  originalPrice: number | null;
+  effectivePrice: number | null;
+  discountPrice: number | null;
+  discountPercent: number | null;
+  hasDiscount: boolean;
+}
+
+export function getProductPricing(
+  producto: Pick<ProductoRow, "precio" | "precio_descuento">
+): ProductPricing {
+  const original = producto.precio;
+  const discount = producto.precio_descuento;
+
+  if (
+    typeof original === "number" &&
+    Number.isFinite(original) &&
+    original > 0 &&
+    typeof discount === "number" &&
+    Number.isFinite(discount) &&
+    discount >= 0 &&
+    discount < original
+  ) {
+    const rawPercent = Math.round(((original - discount) / original) * 100);
+    const discountPercent = Math.max(1, Math.min(99, rawPercent));
+    return {
+      originalPrice: original,
+      effectivePrice: discount,
+      discountPrice: discount,
+      discountPercent,
+      hasDiscount: true,
+    };
+  }
+
+  return {
+    originalPrice:
+      typeof original === "number" && Number.isFinite(original) ? original : null,
+    effectivePrice:
+      typeof original === "number" && Number.isFinite(original) ? original : null,
+    discountPrice: null,
+    discountPercent: null,
+    hasDiscount: false,
+  };
+}
+
 export function formatPriceARS(precio: number | null | undefined): string | null {
   if (precio === null || precio === undefined || Number.isNaN(precio)) {
     return null;

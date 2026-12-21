@@ -41,6 +41,7 @@ export interface ProductoRow {
   imagenes_urls?: string[] | null;
   imagenes_por_color?: ProductColorImages | null;
   precio: number | null;
+  precio_descuento?: number | null;
   descripcion: string | null;
   activo: boolean;
   created_at?: string;
@@ -60,5 +61,6 @@ export interface CartItem {
   esCamisetaJugador?: boolean;
   imagenUrl: string;
   precio: number | null;
+  precioOriginal?: number | null;
   cantidad: number;
 }

@@ -12,6 +12,7 @@ import {
   getAvailableColorsForProduct,
   getColorDisplayLabel,
   getProductImagesForColor,
+  getProductPricing,
   getProductSizes,
   getProductTypeLabel,
   hasAnyStockForProductColor,
@@ -91,7 +92,9 @@ export function ProductCard({
     return null;
   }, [selectedColor, selectedSize, producto, stockBase]);
 
-  const formattedPrice = formatPriceARS(producto.precio);
+  const pricing = getProductPricing(producto);
+  const formattedPrice = formatPriceARS(pricing.effectivePrice);
+  const formattedOriginalPrice = formatPriceARS(pricing.originalPrice);
 
   function handlePrevImage(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -205,6 +208,18 @@ export function ProductCard({
           {CLUB_SHORT_LABELS[producto.club]}
         </span>
 
+        {/* Pill de porcentaje de descuento (abajo izquierda) */}
+        {pricing.hasDiscount && pricing.discountPercent !== null && (
+          <span
+            className={`absolute left-2 inline-flex items-center rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white shadow-sm sm:left-3 sm:px-2.5 sm:py-1 sm:text-[11px] ${
+              hasMultipleImages ? "bottom-9 sm:bottom-10" : "bottom-2 sm:bottom-3"
+            }`}
+          >
+            <span className="sm:hidden">-{pricing.discountPercent}%</span>
+            <span className="hidden sm:inline">-{pricing.discountPercent}% OFF</span>
+          </span>
+        )}
+
         {/* Swatches circulares de color (solo si el modelo tiene ambos colores) */}
         {availableColors.length > 1 && (
           <div
@@ -308,9 +323,16 @@ export function ProductCard({
           >
             {producto.nombre}
           </Link>
-          <span className="shrink-0 text-[13px] font-bold tracking-tight text-neutral-950 sm:text-[15px]">
-            {formattedPrice ?? "A pedido"}
-          </span>
+          <div className="flex shrink-0 items-baseline gap-1.5">
+            {pricing.hasDiscount && formattedOriginalPrice && (
+              <span className="text-[11px] font-medium text-neutral-400 line-through sm:text-xs">
+                {formattedOriginalPrice}
+              </span>
+            )}
+            <span className="text-[13px] font-bold tracking-tight text-neutral-950 sm:text-[15px]">
+              {formattedPrice ?? "A pedido"}
+            </span>
+          </div>
         </div>
 
         {/* Subtítulo tipo de prenda */}

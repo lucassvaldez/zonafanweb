@@ -401,3 +401,48 @@ test("getProductPath e isUuid funcionan correctamente", () => {
   assert.equal(slug.isUuid("a976c39a-7c43-494b-aee5-9b4a4147b704"), true);
   assert.equal(slug.isUuid("capitan-otamendi"), false);
 });
+
+test("getProductPricing calcula descuentos válidos, redondeo y casos sin descuento", () => {
+  const withDiscount = JSON.parse(
+    JSON.stringify(
+      stock.getProductPricing({ precio: 25000, precio_descuento: 20000 })
+    )
+  );
+  assert.deepEqual(withDiscount, {
+    originalPrice: 25000,
+    effectivePrice: 20000,
+    discountPrice: 20000,
+    discountPercent: 20,
+    hasDiscount: true,
+  });
+
+  // Clamping mínimo 1% y máximo 99%
+  assert.equal(
+    stock.getProductPricing({ precio: 100000, precio_descuento: 99900 })
+      .discountPercent,
+    1
+  );
+  assert.equal(
+    stock.getProductPricing({ precio: 100000, precio_descuento: 100 })
+      .discountPercent,
+    99
+  );
+
+  // Sin descuento o descuento inválido (>= original o sin original)
+  assert.equal(
+    stock.getProductPricing({ precio: 22000, precio_descuento: null }).hasDiscount,
+    false
+  );
+  assert.equal(
+    stock.getProductPricing({ precio: 22000, precio_descuento: 22000 }).hasDiscount,
+    false
+  );
+  assert.equal(
+    stock.getProductPricing({ precio: 22000, precio_descuento: 25000 }).hasDiscount,
+    false
+  );
+  assert.equal(
+    stock.getProductPricing({ precio: null, precio_descuento: 15000 }).effectivePrice,
+    null
+  );
+});

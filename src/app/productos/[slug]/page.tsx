@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { getProductBySlugOrId } from "@/lib/catalog-data";
 import { getProductPath } from "@/lib/slug";
-import { CLUB_LABELS, formatPriceARS, getProductTypeLabel } from "@/lib/stock";
+import {
+  CLUB_LABELS,
+  formatPriceARS,
+  getProductPricing,
+  getProductTypeLabel,
+} from "@/lib/stock";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 30;
@@ -22,16 +27,26 @@ export async function generateMetadata({
     return { title: "Producto no encontrado — Zona Fan" };
   }
 
-  const price = formatPriceARS(producto.precio);
-  const title = price
-    ? `${producto.nombre} (${price}) — Zona Fan`
+  const pricing = getProductPricing(producto);
+  const price = formatPriceARS(pricing.effectivePrice);
+  const discountTag =
+    pricing.hasDiscount && pricing.discountPercent !== null
+      ? `-${pricing.discountPercent}% OFF`
+      : null;
+  const priceSummary = price
+    ? discountTag
+      ? `${price} (${discountTag})`
+      : price
+    : null;
+  const title = priceSummary
+    ? `${producto.nombre} (${priceSummary}) — Zona Fan`
     : `${producto.nombre} — Zona Fan`;
   const description = producto.descripcion
-    ? price
-      ? `${price} · ${producto.descripcion}`
+    ? priceSummary
+      ? `${priceSummary} · ${producto.descripcion}`
       : producto.descripcion
     : `${getProductTypeLabel(producto)} de ${CLUB_LABELS[producto.club]}${
-        price ? ` · ${price}` : ""
+        priceSummary ? ` · ${priceSummary}` : ""
       }. Pedí directo por WhatsApp en Zona Fan (@zona.fann).`;
   const canonicalPath = getProductPath(producto);
   const ogImageUrl = producto.imagen_url.startsWith("http")

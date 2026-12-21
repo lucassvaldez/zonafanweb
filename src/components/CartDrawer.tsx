@@ -267,6 +267,16 @@ export function CartDrawer() {
                   item.precio !== null && item.precio !== undefined
                     ? formatPriceARS(item.precio * item.cantidad)
                     : null;
+                const hasItemDiscount =
+                  item.precioOriginal !== null &&
+                  item.precioOriginal !== undefined &&
+                  item.precio !== null &&
+                  item.precio !== undefined &&
+                  item.precioOriginal > item.precio;
+                const originalSubtotal =
+                  hasItemDiscount && item.precioOriginal !== undefined && item.precioOriginal !== null
+                    ? formatPriceARS(item.precioOriginal * item.cantidad)
+                    : null;
 
                 return (
                   <div
@@ -383,15 +393,22 @@ export function CartDrawer() {
                           </button>
                         </div>
 
-                        <span
-                          className={
-                            subtotal
-                              ? "text-sm font-bold tracking-tight text-neutral-950"
-                              : "text-xs font-semibold text-brand"
-                          }
-                        >
-                          {subtotal ?? "A pedido"}
-                        </span>
+                        <div className="flex flex-col items-end">
+                          {originalSubtotal && (
+                            <span className="text-[11px] font-medium text-neutral-400 line-through">
+                              {originalSubtotal}
+                            </span>
+                          )}
+                          <span
+                            className={
+                              subtotal
+                                ? "text-sm font-bold tracking-tight text-neutral-950"
+                                : "text-xs font-semibold text-brand"
+                            }
+                          >
+                            {subtotal ?? "A pedido"}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
