@@ -24,21 +24,23 @@ import {
   CLUB_CREST_SRC,
   CLUB_LABELS,
   CLUB_SHORT_LABELS,
-  SIZE_CHART,
-  TIPO_LABELS,
+  formatMeasurementsSummary,
   formatPriceARS,
   getAvailableColorsForProduct,
   getColorDisplayLabel,
   getProductImagesForColor,
-  getVisibleSizesForType,
-  hasAnyStockForColor,
-  isVariantInStock,
+  getProductSizeMeasurements,
+  getProductSizes,
+  getProductTypeLabel,
+  hasAnyStockForProductColor,
+  isProductVariantInStock,
+  normalizeCustomSizes,
 } from "@/lib/stock";
 import type {
+  CustomProductSize,
   GarmentColor,
   ProductoRow,
   StockBaseRow,
-  VisibleSize,
 } from "@/types/database";
 
 interface ProductDetailClientProps {
@@ -54,27 +56,62 @@ export function ProductDetailClient({
 }: ProductDetailClientProps) {
   const { addItem, openCart } = useCart();
   const [liveStock, setLiveStock] = useState<readonly StockBaseRow[]>(stockBase);
+  const [liveCustomSizes, setLiveCustomSizes] = useState<readonly CustomProductSize[]>(
+    () => normalizeCustomSizes(producto.talles_personalizados)
+  );
 
-  // Refresco silencioso del stock base en vivo al montar la vista detalle
+  // Refresco silencioso del stock base (o talles de camiseta jugador) en vivo al montar
   // (mantiene el render inicial instantáneo gracias a `revalidate = 30`).
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     let cancelled = false;
 
     const supabase = createClient();
-    supabase
+    const stockPromise = supabase
       .from("stock_base")
-      .select("id, tipo, color, talle_real, disponible, updated_at")
-      .then(({ data, error }) => {
+      .select("id, tipo, color, talle_real, disponible, updated_at");
+
+    if (producto.es_camiseta_jugador) {
+      const productPromise = supabase
+        .from("productos")
+        .select("talles_personalizados")
+        .eq("id", producto.id)
+        .maybeSingle();
+
+      Promise.all([stockPromise, productPromise]).then(([stockRes, prodRes]) => {
+        if (cancelled) return;
+        if (!stockRes.error && Array.isArray(stockRes.data)) {
+          setLiveStock(stockRes.data as StockBaseRow[]);
+        }
+        if (!prodRes.error && prodRes.data) {
+          setLiveCustomSizes(
+            normalizeCustomSizes(
+              (prodRes.data as { talles_personalizados?: unknown })
+                .talles_personalizados
+            )
+          );
+        }
+      });
+    } else {
+      stockPromise.then(({ data, error }) => {
         if (!cancelled && !error && Array.isArray(data)) {
           setLiveStock(data as StockBaseRow[]);
         }
       });
+    }
 
     return () => {
       cancelled = true;
     };
-  }, [producto.id]);
+  }, [producto.id, producto.es_camiseta_jugador]);
+
+  const liveProducto = useMemo<ProductoRow>(
+    () =>
+      producto.es_camiseta_jugador
+        ? { ...producto, talles_personalizados: [...liveCustomSizes] }
+        : producto,
+    [producto, liveCustomSizes]
+  );
 
   const availableColors = useMemo(
     () =>
@@ -85,10 +122,10 @@ export function ProductDetailClient({
   const defaultColor = useMemo<GarmentColor>(() => {
     return (
       availableColors.find((color) =>
-        hasAnyStockForColor(liveStock, producto.tipo, color)
+        hasAnyStockForProductColor(liveStock, liveProducto, color)
       ) ?? availableColors[0]
     );
-  }, [availableColors, producto.tipo, liveStock]);
+  }, [availableColors, liveProducto, liveStock]);
 
   const [selectedColor, setSelectedColor] = useState<GarmentColor>(defaultColor);
 
@@ -117,15 +154,12 @@ export function ProductDetailClient({
     setImageState({ id: producto.id, color: selectedColor, index: nextIndex });
   }
 
-  const sizes = useMemo(
-    () => getVisibleSizesForType(producto.tipo),
-    [producto.tipo]
-  );
+  const sizes = useMemo(() => getProductSizes(liveProducto), [liveProducto]);
 
-  const [selectedSize, setSelectedSize] = useState<VisibleSize | null>(() => {
+  const [selectedSize, setSelectedSize] = useState<string | null>(() => {
     return (
-      sizes.find((size) =>
-        isVariantInStock(stockBase, producto.tipo, defaultColor, size)
+      getProductSizes(producto).find((size) =>
+        isProductVariantInStock(stockBase, producto, defaultColor, size)
       ) ?? null
     );
   });
@@ -135,15 +169,30 @@ export function ProductDetailClient({
   const [openShipping, setOpenShipping] = useState(true);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
 
-  const effectiveSize = useMemo<VisibleSize | null>(() => {
+  const effectiveSize = useMemo<string | null>(() => {
     if (
       selectedSize &&
-      isVariantInStock(liveStock, producto.tipo, selectedColor, selectedSize)
+      isProductVariantInStock(
+        liveStock,
+        liveProducto,
+        selectedColor,
+        selectedSize
+      )
     ) {
       return selectedSize;
     }
     return null;
-  }, [selectedColor, selectedSize, producto.tipo, liveStock]);
+  }, [selectedColor, selectedSize, liveProducto, liveStock]);
+
+  const effectiveMeasurementsSummary = useMemo(
+    () =>
+      effectiveSize
+        ? formatMeasurementsSummary(
+            getProductSizeMeasurements(liveProducto, effectiveSize)
+          )
+        : null,
+    [effectiveSize, liveProducto]
+  );
 
   const formattedPrice = formatPriceARS(producto.precio);
 
@@ -152,11 +201,11 @@ export function ProductDetailClient({
     setImageState({ id: producto.id, color, index: 0 });
     if (
       !selectedSize ||
-      !isVariantInStock(liveStock, producto.tipo, color, selectedSize)
+      !isProductVariantInStock(liveStock, liveProducto, color, selectedSize)
     ) {
       setSelectedSize(
         sizes.find((size) =>
-          isVariantInStock(liveStock, producto.tipo, color, size)
+          isProductVariantInStock(liveStock, liveProducto, color, size)
         ) ?? null
       );
     }
@@ -165,7 +214,7 @@ export function ProductDetailClient({
   function handleAddToOrder() {
     if (!effectiveSize) return;
     addItem({
-      producto,
+      producto: liveProducto,
       color: selectedColor,
       talleVisible: effectiveSize,
     });
@@ -320,7 +369,7 @@ export function ProductDetailClient({
               {CLUB_LABELS[producto.club]}
             </span>
             <span className="inline-flex items-center rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700">
-              {TIPO_LABELS[producto.tipo]}
+              {getProductTypeLabel(producto)}
             </span>
           </div>
 
@@ -353,9 +402,9 @@ export function ProductDetailClient({
               <div className="flex flex-wrap gap-2.5">
                 {availableColors.map((color) => {
                   const active = selectedColor === color;
-                  const available = hasAnyStockForColor(
+                  const available = hasAnyStockForProductColor(
                     liveStock,
-                    producto.tipo,
+                    liveProducto,
                     color
                   );
                   const colorText = getColorDisplayLabel(
@@ -414,8 +463,10 @@ export function ProductDetailClient({
                 <span className="font-medium text-neutral-600">Elegí talle</span>
                 {effectiveSize && (
                   <span className="font-semibold text-neutral-950">
-                    {effectiveSize} · {SIZE_CHART[effectiveSize].ancho} ×{" "}
-                    {SIZE_CHART[effectiveSize].alto} cm
+                    {effectiveSize}
+                    {effectiveMeasurementsSummary
+                      ? ` · ${effectiveMeasurementsSummary}`
+                      : ""}
                   </span>
                 )}
               </div>
@@ -429,35 +480,49 @@ export function ProductDetailClient({
               </button>
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
-              {sizes.map((size) => {
-                const inStock = isVariantInStock(
-                  liveStock,
-                  producto.tipo,
-                  selectedColor,
-                  size
-                );
-                const active = effectiveSize === size && inStock;
+            {sizes.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 px-4 py-3 text-center text-xs text-neutral-500">
+                Sin talles disponibles en este momento.
+              </div>
+            ) : (
+              <div
+                className={
+                  sizes.length === 5
+                    ? "grid grid-cols-5 gap-2"
+                    : "flex flex-wrap gap-2"
+                }
+              >
+                {sizes.map((size) => {
+                  const inStock = isProductVariantInStock(
+                    liveStock,
+                    liveProducto,
+                    selectedColor,
+                    size
+                  );
+                  const active = effectiveSize === size && inStock;
 
-                return (
-                  <button
-                    key={size}
-                    type="button"
-                    disabled={!inStock}
-                    onClick={() => setSelectedSize(size)}
-                    className={`h-11 rounded-full border text-sm font-medium transition ${
-                      active
-                        ? "border-neutral-950 bg-neutral-950 text-white"
-                        : inStock
-                          ? "border-neutral-200 bg-white text-neutral-950 hover:border-neutral-400"
-                          : "cursor-not-allowed border-neutral-100 bg-neutral-50 text-neutral-300 line-through"
-                    }`}
-                  >
-                    {size}
-                  </button>
-                );
-              })}
-            </div>
+                  return (
+                    <button
+                      key={size}
+                      type="button"
+                      disabled={!inStock}
+                      onClick={() => setSelectedSize(size)}
+                      className={`h-11 rounded-full border text-sm font-medium transition ${
+                        sizes.length !== 5 ? "min-w-[54px] px-4" : ""
+                      } ${
+                        active
+                          ? "border-neutral-950 bg-neutral-950 text-white"
+                          : inStock
+                            ? "border-neutral-200 bg-white text-neutral-950 hover:border-neutral-400"
+                            : "cursor-not-allowed border-neutral-100 bg-neutral-50 text-neutral-300 line-through"
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* CTA principal */}
@@ -502,6 +567,12 @@ export function ProductDetailClient({
                 <div className="border-t border-neutral-100 px-5 py-4 text-xs leading-relaxed text-neutral-600">
                   {producto.descripcion ? (
                     <p>{producto.descripcion}</p>
+                  ) : producto.es_camiseta_jugador ? (
+                    <p>
+                      Camiseta versión jugador de {CLUB_LABELS[producto.club]}.
+                      Stock por talle único con medidas reales verificadas en
+                      la guía de talles.
+                    </p>
                   ) : producto.tipo === "remera" ? (
                     <p>
                       Remera oversize de algodón peinado de corte amplio y
@@ -630,7 +701,7 @@ export function ProductDetailClient({
                     {item.nombre}
                   </h3>
                   <div className="mt-1 flex items-center justify-between text-xs text-neutral-500">
-                    <span>{TIPO_LABELS[item.tipo]}</span>
+                    <span>{getProductTypeLabel(item)}</span>
                     <span className="font-semibold text-neutral-900">
                       {itemPrice ?? "A pedido"}
                     </span>
@@ -645,6 +716,12 @@ export function ProductDetailClient({
         open={showSizeGuide}
         onClose={() => setShowSizeGuide(false)}
         highlightSize={effectiveSize}
+        customSizes={producto.es_camiseta_jugador ? liveCustomSizes : null}
+        subtitle={
+          producto.es_camiseta_jugador
+            ? `${producto.nombre} · Medidas reales (cm)`
+            : null
+        }
       />
     </div>
   );

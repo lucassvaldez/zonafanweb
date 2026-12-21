@@ -5,8 +5,8 @@ import { ChevronDown, Search, X, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { HeroBanner } from "@/components/HeroBanner";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
-import { CLUB_CREST_SRC } from "@/lib/stock";
-import type { Club, GarmentType, ProductoRow, StockBaseRow, VisibleSize } from "@/types/database";
+import { CLUB_CREST_SRC, normalizeCustomSizes } from "@/lib/stock";
+import type { Club, GarmentType, ProductoRow, StockBaseRow } from "@/types/database";
 
 type ClubFilter = "todos" | Club;
 type TipoFilter = "todos" | GarmentType;
@@ -50,8 +50,9 @@ export function CatalogClient({
   const [search, setSearch] = useState("");
   const [sizeGuideState, setSizeGuideState] = useState<{
     open: boolean;
-    size: VisibleSize | null;
-  }>({ open: false, size: null });
+    size: string | null;
+    producto: ProductoRow | null;
+  }>({ open: false, size: null, producto: null });
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -325,8 +326,8 @@ export function CatalogClient({
               key={producto.id}
               producto={producto}
               stockBase={stockBase}
-              onOpenSizeGuide={(size) =>
-                setSizeGuideState({ open: true, size })
+              onOpenSizeGuide={(size, prod) =>
+                setSizeGuideState({ open: true, size, producto: prod ?? null })
               }
             />
           ))}
@@ -337,6 +338,16 @@ export function CatalogClient({
         open={sizeGuideState.open}
         onClose={() => setSizeGuideState((prev) => ({ ...prev, open: false }))}
         highlightSize={sizeGuideState.size}
+        customSizes={
+          sizeGuideState.producto?.es_camiseta_jugador
+            ? normalizeCustomSizes(sizeGuideState.producto.talles_personalizados)
+            : null
+        }
+        subtitle={
+          sizeGuideState.producto?.es_camiseta_jugador
+            ? `${sizeGuideState.producto.nombre} · Medidas reales (cm)`
+            : null
+        }
       />
     </div>
   );

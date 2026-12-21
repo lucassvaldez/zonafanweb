@@ -288,3 +288,74 @@ test("soporte de 'otro' color con nombre personalizado en UI y WhatsApp", () => 
     "Hola! Quiero hacer este pedido:\n\n• Camiseta Boca 2026 - Talle L - Color Titular"
   );
 });
+
+test("normalizeCustomSizes normaliza, deduplica y valida medidas", () => {
+  const raw = [
+    { talle: " m ", ancho: "52,5", alto: 72 },
+    { talle: "M", ancho: 99, alto: 99 }, // duplicado
+    { talle: "", ancho: 50, alto: 70 }, // vacío
+    { talle: "xl", ancho: "", alto: "76" },
+    { talle: "2xl", ancho: -5, alto: "abc" },
+    null,
+  ];
+
+  const normalized = JSON.parse(JSON.stringify(stock.normalizeCustomSizes(raw)));
+  assert.deepEqual(normalized, [
+    { talle: "M", ancho: 52.5, alto: 72 },
+    { talle: "XL", ancho: null, alto: 76 },
+    { talle: "2XL", ancho: null, alto: null },
+  ]);
+
+  assert.deepEqual(Array.from(stock.normalizeCustomSizes(null)), []);
+});
+
+test("camiseta versión jugador ignora stock_base y usa solo talles personalizados", () => {
+  const emptyOrDisabledStock = createBaseStock().map((row) => ({
+    ...row,
+    disponible: false,
+  }));
+
+  const camiseta = {
+    tipo: "remera",
+    es_camiseta_jugador: true,
+    talles_personalizados: [
+      { talle: "M", ancho: 52, alto: 72 },
+      { talle: "L", ancho: 55, alto: null },
+    ],
+  };
+
+  assert.deepEqual(Array.from(stock.getProductSizes(camiseta)), ["M", "L"]);
+  assert.equal(stock.isProductVariantInStock(emptyOrDisabledStock, camiseta, "otro", "M"), true);
+  assert.equal(stock.isProductVariantInStock(emptyOrDisabledStock, camiseta, "otro", "L"), true);
+  assert.equal(stock.isProductVariantInStock(emptyOrDisabledStock, camiseta, "otro", "XL"), false);
+  assert.equal(stock.hasAnyStockForProductColor(emptyOrDisabledStock, camiseta, "otro"), true);
+
+  const sinTalles = {
+    tipo: "remera",
+    es_camiseta_jugador: true,
+    talles_personalizados: [],
+  };
+  assert.equal(stock.hasAnyStockForProductColor(createBaseStock(), sinTalles, "otro"), false);
+
+  assert.equal(stock.getProductTypeLabel(camiseta), "Camiseta versión jugador");
+  assert.equal(stock.getProductTypeLabel({ tipo: "remera", es_camiseta_jugador: false }), "Remera oversize");
+
+  assert.equal(
+    stock.formatMeasurementsSummary(stock.getProductSizeMeasurements(camiseta, "M")),
+    "52 × 72 cm"
+  );
+  assert.equal(
+    stock.formatMeasurementsSummary(stock.getProductSizeMeasurements(camiseta, "L")),
+    "Ancho 55 cm"
+  );
+  assert.equal(
+    stock.formatMeasurementsSummary(stock.getProductSizeMeasurements(camiseta, "XL")),
+    null
+  );
+  assert.equal(
+    stock.formatMeasurementsSummary(
+      stock.getProductSizeMeasurements({ es_camiseta_jugador: false, talles_personalizados: [] }, "S")
+    ),
+    "53 × 70 cm"
+  );
+});

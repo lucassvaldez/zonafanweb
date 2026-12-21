@@ -12,6 +12,12 @@ export type VisibleSize = "S" | "M" | "L" | "XL" | "2XL";
 
 export type RealSize = "S" | "M" | "L" | "XL" | "2XL";
 
+export interface CustomProductSize {
+  talle: string;
+  ancho: number | null;
+  alto: number | null;
+}
+
 export interface StockBaseRow {
   id: string;
   tipo: GarmentType;
@@ -28,6 +34,8 @@ export interface ProductoRow {
   tipo: GarmentType;
   color: ProductColorOption;
   color_personalizado?: string | null;
+  es_camiseta_jugador?: boolean;
+  talles_personalizados?: CustomProductSize[] | null;
   imagen_url: string;
   imagenes_urls?: string[] | null;
   imagenes_por_color?: ProductColorImages | null;
@@ -46,8 +54,9 @@ export interface CartItem {
   tipo: GarmentType;
   color: GarmentColor;
   colorLabel?: string;
-  talleVisible: VisibleSize;
-  talleReal: RealSize;
+  talleVisible: string;
+  talleReal: string;
+  esCamisetaJugador?: boolean;
   imagenUrl: string;
   precio: number | null;
   cantidad: number;

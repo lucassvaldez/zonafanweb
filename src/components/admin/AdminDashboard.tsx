@@ -32,7 +32,10 @@ export function AdminDashboard({
   const [products, setProducts] = useState<ProductoRow[]>(initialProducts);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const activeStockCount = stockRows.filter((row) => row.disponible).length;
+  const baseStockRows = stockRows.filter(
+    (row) => row.color === "negro" || row.color === "blanco"
+  );
+  const activeStockCount = baseStockRows.filter((row) => row.disponible).length;
   const visibleProductsCount = products.filter((p) => p.activo).length;
 
   async function handleLogout() {
@@ -111,7 +114,7 @@ export function AdminDashboard({
                 : "bg-neutral-100 text-neutral-700"
             }`}
           >
-            {activeStockCount}/{stockRows.length}
+            {activeStockCount}/{baseStockRows.length}
           </span>
         </button>
 

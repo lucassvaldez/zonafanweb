@@ -13,7 +13,7 @@ export interface CatalogData {
 }
 
 const PRODUCT_SELECT_FIELDS =
-  "id, nombre, club, tipo, color, color_personalizado, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at";
+  "id, nombre, club, tipo, color, color_personalizado, es_camiseta_jugador, talles_personalizados, imagen_url, imagenes_urls, imagenes_por_color, precio, descripcion, activo, created_at, updated_at";
 
 export function sortStockRows(rows: StockBaseRow[]): StockBaseRow[] {
   return [...rows].sort((a, b) => {

@@ -3,18 +3,22 @@
 import { useEffect } from "react";
 import { X, Ruler } from "lucide-react";
 import { SIZE_CHART_ROWS } from "@/lib/stock";
-import type { VisibleSize } from "@/types/database";
+import type { CustomProductSize } from "@/types/database";
 
 interface SizeGuideModalProps {
   open: boolean;
   onClose: () => void;
-  highlightSize?: VisibleSize | null;
+  highlightSize?: string | null;
+  customSizes?: readonly CustomProductSize[] | null;
+  subtitle?: string | null;
 }
 
 export function SizeGuideModal({
   open,
   onClose,
   highlightSize = null,
+  customSizes = null,
+  subtitle = null,
 }: SizeGuideModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -29,7 +33,7 @@ export function SizeGuideModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/70 p-3 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -53,7 +57,7 @@ export function SizeGuideModal({
                 Guía de Talles
               </h2>
               <p className="text-[11px] text-neutral-500 sm:text-xs">
-                Medidas en centímetros (cm)
+                {subtitle ?? "Medidas en centímetros (cm)"}
               </p>
             </div>
           </div>
@@ -234,7 +238,10 @@ export function SizeGuideModal({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200 bg-white">
-                  {SIZE_CHART_ROWS.map((row) => {
+                  {(customSizes && customSizes.length > 0
+                    ? customSizes
+                    : SIZE_CHART_ROWS
+                  ).map((row) => {
                     const isHighlighted = highlightSize === row.talle;
                     return (
                       <tr
@@ -249,10 +256,10 @@ export function SizeGuideModal({
                           {row.talle}
                         </td>
                         <td className="px-3 py-2 text-center font-medium sm:px-4 sm:py-2.5">
-                          {row.ancho} cm
+                          {row.ancho !== null ? `${row.ancho} cm` : "—"}
                         </td>
                         <td className="px-3 py-2 text-center font-medium sm:px-4 sm:py-2.5">
-                          {row.alto} cm
+                          {row.alto !== null ? `${row.alto} cm` : "—"}
                         </td>
                       </tr>
                     );

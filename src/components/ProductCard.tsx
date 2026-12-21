@@ -7,26 +7,25 @@ import { useCart } from "@/context/CartContext";
 import {
   CLUB_CREST_SRC,
   CLUB_SHORT_LABELS,
-  TIPO_LABELS,
   formatPriceARS,
   getAvailableColorsForProduct,
   getColorDisplayLabel,
   getProductImagesForColor,
-  getVisibleSizesForType,
-  hasAnyStockForColor,
-  isVariantInStock,
+  getProductSizes,
+  getProductTypeLabel,
+  hasAnyStockForProductColor,
+  isProductVariantInStock,
 } from "@/lib/stock";
 import type {
   GarmentColor,
   ProductoRow,
   StockBaseRow,
-  VisibleSize,
 } from "@/types/database";
 
 interface ProductCardProps {
   producto: ProductoRow;
   stockBase: readonly StockBaseRow[];
-  onOpenSizeGuide?: (size: VisibleSize | null) => void;
+  onOpenSizeGuide?: (size: string | null, producto?: ProductoRow) => void;
 }
 
 export function ProductCard({
@@ -44,10 +43,10 @@ export function ProductCard({
 
   const defaultColor = useMemo<GarmentColor>(() => {
     const firstWithStock = availableColors.find((color) =>
-      hasAnyStockForColor(stockBase, producto.tipo, color)
+      hasAnyStockForProductColor(stockBase, producto, color)
     );
     return firstWithStock ?? availableColors[0];
-  }, [availableColors, producto.tipo, stockBase]);
+  }, [availableColors, producto, stockBase]);
 
   const [selectedColor, setSelectedColor] = useState<GarmentColor>(defaultColor);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -60,36 +59,33 @@ export function ProductCard({
   const safeImageIndex =
     activeImageIndex < images.length ? activeImageIndex : 0;
 
-  const sizes = useMemo(
-    () => getVisibleSizesForType(producto.tipo),
-    [producto.tipo]
-  );
+  const sizes = useMemo(() => getProductSizes(producto), [producto]);
 
-  const [selectedSize, setSelectedSize] = useState<VisibleSize | null>(() => {
+  const [selectedSize, setSelectedSize] = useState<string | null>(() => {
     return (
       sizes.find((size) =>
-        isVariantInStock(stockBase, producto.tipo, defaultColor, size)
+        isProductVariantInStock(stockBase, producto, defaultColor, size)
       ) ?? null
     );
   });
 
   const [justAdded, setJustAdded] = useState(false);
 
-  const colorHasStock = hasAnyStockForColor(
+  const colorHasStock = hasAnyStockForProductColor(
     stockBase,
-    producto.tipo,
+    producto,
     selectedColor
   );
 
-  const effectiveSize = useMemo<VisibleSize | null>(() => {
+  const effectiveSize = useMemo<string | null>(() => {
     if (
       selectedSize &&
-      isVariantInStock(stockBase, producto.tipo, selectedColor, selectedSize)
+      isProductVariantInStock(stockBase, producto, selectedColor, selectedSize)
     ) {
       return selectedSize;
     }
     return null;
-  }, [selectedColor, selectedSize, producto.tipo, stockBase]);
+  }, [selectedColor, selectedSize, producto, stockBase]);
 
   const formattedPrice = formatPriceARS(producto.precio);
 
@@ -122,11 +118,11 @@ export function ProductCard({
 
     if (
       !selectedSize ||
-      !isVariantInStock(stockBase, producto.tipo, color, selectedSize)
+      !isProductVariantInStock(stockBase, producto, color, selectedSize)
     ) {
       const nextAvailable =
         sizes.find((size) =>
-          isVariantInStock(stockBase, producto.tipo, color, size)
+          isProductVariantInStock(stockBase, producto, color, size)
         ) ?? null;
       setSelectedSize(nextAvailable);
     }
@@ -200,9 +196,9 @@ export function ProductCard({
           >
             {availableColors.map((color) => {
               const active = selectedColor === color;
-              const available = hasAnyStockForColor(
+              const available = hasAnyStockForProductColor(
                 stockBase,
-                producto.tipo,
+                producto,
                 color
               );
               const colorText = getColorDisplayLabel(
@@ -301,7 +297,7 @@ export function ProductCard({
 
         {/* Subtítulo tipo de prenda */}
         <p className="mt-0.5 truncate text-[11px] text-neutral-500 sm:text-xs">
-          {TIPO_LABELS[producto.tipo]} ·{" "}
+          {getProductTypeLabel(producto)} ·{" "}
           {getColorDisplayLabel(selectedColor, producto.color_personalizado)}
         </p>
 
@@ -314,7 +310,7 @@ export function ProductCard({
           {onOpenSizeGuide && (
             <button
               type="button"
-              onClick={() => onOpenSizeGuide(effectiveSize)}
+              onClick={() => onOpenSizeGuide(effectiveSize, producto)}
               className="inline-flex items-center gap-1 text-[10px] font-medium text-neutral-600 underline underline-offset-2 transition hover:text-brand sm:text-[11px]"
             >
               <Ruler className="h-3 w-3" />
@@ -325,36 +321,50 @@ export function ProductCard({
         </div>
 
         {/* Selector de talle (cajas redondeadas estilo referencia) */}
-        <div className="mt-2 grid grid-cols-5 gap-1 sm:mt-2.5 sm:gap-1.5">
-          {sizes.map((size) => {
-            const inStock = isVariantInStock(
-              stockBase,
-              producto.tipo,
-              selectedColor,
-              size
-            );
-            const active = effectiveSize === size && inStock;
+        {sizes.length === 0 ? (
+          <div className="mt-2 rounded-lg border border-dashed border-neutral-200 bg-neutral-50 px-2 py-1.5 text-center text-[10px] font-medium text-neutral-400 sm:mt-2.5 sm:rounded-xl sm:py-2 sm:text-xs">
+            Sin talles cargados
+          </div>
+        ) : (
+          <div
+            className={
+              sizes.length === 5
+                ? "mt-2 grid grid-cols-5 gap-1 sm:mt-2.5 sm:gap-1.5"
+                : "mt-2 flex flex-wrap gap-1 sm:mt-2.5 sm:gap-1.5"
+            }
+          >
+            {sizes.map((size) => {
+              const inStock = isProductVariantInStock(
+                stockBase,
+                producto,
+                selectedColor,
+                size
+              );
+              const active = effectiveSize === size && inStock;
 
-            return (
-              <button
-                key={size}
-                type="button"
-                disabled={!inStock}
-                onClick={() => setSelectedSize(size)}
-                className={`h-7 rounded-lg text-[10px] font-semibold tracking-tighter transition sm:h-9 sm:rounded-xl sm:text-xs sm:tracking-normal ${
-                  active
-                    ? "border-2 border-neutral-950 bg-white text-neutral-950 shadow-xs"
-                    : inStock
-                      ? "border border-neutral-200/80 bg-neutral-50/70 text-neutral-800 hover:border-brand hover:bg-white"
-                      : "cursor-not-allowed border border-neutral-100 bg-neutral-50/40 text-neutral-300 line-through"
-                }`}
-                aria-label={`Talle ${size}${!inStock ? " sin stock" : ""}`}
-              >
-                {size}
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  disabled={!inStock}
+                  onClick={() => setSelectedSize(size)}
+                  className={`h-7 rounded-lg text-[10px] font-semibold tracking-tighter transition sm:h-9 sm:rounded-xl sm:text-xs sm:tracking-normal ${
+                    sizes.length !== 5 ? "min-w-[36px] px-2 sm:min-w-[44px] sm:px-3" : ""
+                  } ${
+                    active
+                      ? "border-2 border-neutral-950 bg-white text-neutral-950 shadow-xs"
+                      : inStock
+                        ? "border border-neutral-200/80 bg-neutral-50/70 text-neutral-800 hover:border-brand hover:bg-white"
+                        : "cursor-not-allowed border border-neutral-100 bg-neutral-50/40 text-neutral-300 line-through"
+                  }`}
+                  aria-label={`Talle ${size}${!inStock ? " sin stock" : ""}`}
+                >
+                  {size}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Botón CTA */}
         <button

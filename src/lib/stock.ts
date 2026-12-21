@@ -1,5 +1,6 @@
 import type {
   Club,
+  CustomProductSize,
   GarmentColor,
   GarmentType,
   ProductColorImages,
@@ -72,6 +73,58 @@ export const STANDARD_SIZES: readonly VisibleSize[] = [
   "XL",
   "2XL",
 ] as const;
+
+export const CUSTOM_SIZE_PRESETS: readonly string[] = [
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL",
+  "2XL",
+  "3XL",
+] as const;
+
+function parsePositiveNumber(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0 ? value : null;
+  }
+  if (typeof value === "string") {
+    const cleaned = value.trim().replace(",", ".");
+    if (!cleaned) return null;
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+  return null;
+}
+
+export function normalizeCustomSizes(raw: unknown): CustomProductSize[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: CustomProductSize[] = [];
+
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const talle = String(record.talle ?? "").trim().toUpperCase();
+    if (!talle || seen.has(talle)) continue;
+    seen.add(talle);
+    result.push({
+      talle,
+      ancho: parsePositiveNumber(record.ancho),
+      alto: parsePositiveNumber(record.alto),
+    });
+  }
+
+  return result;
+}
+
+export function getProductTypeLabel(
+  producto: Pick<ProductoRow, "tipo" | "es_camiseta_jugador">
+): string {
+  return producto.es_camiseta_jugador
+    ? "Camiseta versión jugador"
+    : TIPO_LABELS[producto.tipo];
+}
 
 export const REMERA_SIZES: readonly VisibleSize[] = STANDARD_SIZES;
 
@@ -186,12 +239,93 @@ export function hasAnyStockForColor(
 
 export function hasAnyStockForProduct(
   stockRows: readonly StockBaseRow[],
-  producto: Pick<ProductoRow, "tipo" | "color" | "imagenes_por_color">
+  producto: Pick<
+    ProductoRow,
+    "tipo" | "color" | "imagenes_por_color" | "es_camiseta_jugador" | "talles_personalizados"
+  >
 ): boolean {
   return getAvailableColorsForProduct(
     producto.color,
     producto.imagenes_por_color
-  ).some((color) => hasAnyStockForColor(stockRows, producto.tipo, color));
+  ).some((color) => hasAnyStockForProductColor(stockRows, producto, color));
+}
+
+export function getProductSizes(
+  producto: Pick<
+    ProductoRow,
+    "tipo" | "es_camiseta_jugador" | "talles_personalizados"
+  >
+): readonly string[] {
+  if (producto.es_camiseta_jugador) {
+    return normalizeCustomSizes(producto.talles_personalizados).map(
+      (s) => s.talle
+    );
+  }
+  return getVisibleSizesForType(producto.tipo);
+}
+
+export function isProductVariantInStock(
+  stockRows: readonly StockBaseRow[],
+  producto: Pick<
+    ProductoRow,
+    "tipo" | "es_camiseta_jugador" | "talles_personalizados"
+  >,
+  color: GarmentColor,
+  size: string
+): boolean {
+  if (producto.es_camiseta_jugador) {
+    return normalizeCustomSizes(producto.talles_personalizados).some(
+      (s) => s.talle === size
+    );
+  }
+  return isVariantInStock(stockRows, producto.tipo, color, size as VisibleSize);
+}
+
+export function hasAnyStockForProductColor(
+  stockRows: readonly StockBaseRow[],
+  producto: Pick<
+    ProductoRow,
+    "tipo" | "es_camiseta_jugador" | "talles_personalizados"
+  >,
+  color: GarmentColor
+): boolean {
+  if (producto.es_camiseta_jugador) {
+    return normalizeCustomSizes(producto.talles_personalizados).length > 0;
+  }
+  return hasAnyStockForColor(stockRows, producto.tipo, color);
+}
+
+export function getProductSizeMeasurements(
+  producto: Pick<ProductoRow, "es_camiseta_jugador" | "talles_personalizados">,
+  size: string
+): { ancho: number | null; alto: number | null } | null {
+  if (producto.es_camiseta_jugador) {
+    const match = normalizeCustomSizes(producto.talles_personalizados).find(
+      (s) => s.talle === size
+    );
+    if (!match || (match.ancho === null && match.alto === null)) {
+      return null;
+    }
+    return { ancho: match.ancho, alto: match.alto };
+  }
+  const chart = SIZE_CHART[size as VisibleSize];
+  return chart ? { ancho: chart.ancho, alto: chart.alto } : null;
+}
+
+export function formatMeasurementsSummary(
+  measurements: { ancho: number | null; alto: number | null } | null
+): string | null {
+  if (!measurements) return null;
+  if (measurements.ancho !== null && measurements.alto !== null) {
+    return `${measurements.ancho} × ${measurements.alto} cm`;
+  }
+  if (measurements.ancho !== null) {
+    return `Ancho ${measurements.ancho} cm`;
+  }
+  if (measurements.alto !== null) {
+    return `Alto ${measurements.alto} cm`;
+  }
+  return null;
 }
 
 function normalizeUrlList(urls?: readonly string[] | null): string[] {

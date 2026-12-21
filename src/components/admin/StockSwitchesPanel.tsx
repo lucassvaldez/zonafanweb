@@ -91,16 +91,16 @@ export function StockSwitchesPanel({
   }[] = [
     {
       tipo: "remera",
-      title: "Remeras Oversize / Camisetas",
-      subtitle: "Talles S, M, L, XL y 2XL sobre prenda base (negro, blanco u otro color).",
-      colors: ["negro", "blanco", "otro"],
+      title: "Remeras Oversize",
+      subtitle: "Talles S, M, L, XL y 2XL sobre prenda lisa base (negro y blanco).",
+      colors: ["negro", "blanco"],
     },
     {
       tipo: "musculosa",
       title: "Musculosas",
       subtitle:
-        "Talles S, M, L, XL y 2XL sobre prenda base (negro, blanco u otro color).",
-      colors: ["negro", "blanco", "otro"],
+        "Talles S, M, L, XL y 2XL sobre prenda lisa base (negro y blanco).",
+      colors: ["negro", "blanco"],
     },
   ];
 
@@ -136,7 +136,7 @@ export function StockSwitchesPanel({
             <p className="mt-1 text-xs text-neutral-500">{section.subtitle}</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {section.colors.map((color) => {
               const colorRows = rows.filter(
                 (r) => r.tipo === section.tipo && r.color === color
@@ -152,15 +152,11 @@ export function StockSwitchesPanel({
                       className={`h-3.5 w-3.5 rounded-full border ${
                         color === "negro"
                           ? "border-neutral-700 bg-neutral-950"
-                          : color === "blanco"
-                            ? "border-neutral-300 bg-white"
-                            : "border-brand/50 bg-gradient-to-tr from-brand via-neutral-800 to-amber-400"
+                          : "border-neutral-300 bg-white"
                       }`}
                     />
                     <h3 className="text-sm font-semibold text-neutral-950">
-                      {color === "otro"
-                        ? "Otro color (Camisetas)"
-                        : `Color ${COLOR_LABELS[color]}`}
+                      Color {COLOR_LABELS[color]}
                     </h3>
                   </div>
 

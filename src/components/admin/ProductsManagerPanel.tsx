@@ -25,13 +25,16 @@ import {
   CLUB_CREST_SRC,
   CLUB_LABELS,
   CLUB_SHORT_LABELS,
+  CUSTOM_SIZE_PRESETS,
   PRODUCT_COLOR_OPTION_LABELS,
-  TIPO_LABELS,
   formatPriceARS,
   getProductImages,
+  getProductTypeLabel,
+  normalizeCustomSizes,
 } from "@/lib/stock";
 import type {
   Club,
+  CustomProductSize,
   GarmentColor,
   GarmentType,
   ProductColorImages,
@@ -58,9 +61,17 @@ interface FormState {
   tipo: GarmentType;
   color: ProductColorOption;
   colorPersonalizado: string;
+  esCamisetaJugador: boolean;
   precio: string;
   descripcion: string;
   activo: boolean;
+}
+
+interface CustomSizeDraft {
+  id: string;
+  talle: string;
+  ancho: string;
+  alto: string;
 }
 
 const EMPTY_FORM: FormState = {
@@ -70,6 +81,7 @@ const EMPTY_FORM: FormState = {
   tipo: "remera",
   color: "ambos",
   colorPersonalizado: "",
+  esCamisetaJugador: false,
   precio: "",
   descripcion: "",
   activo: true,
@@ -108,6 +120,7 @@ export function ProductsManagerPanel({
   const [negroGallery, setNegroGallery] = useState<GalleryItem[]>([]);
   const [blancoGallery, setBlancoGallery] = useState<GalleryItem[]>([]);
   const [otroGallery, setOtroGallery] = useState<GalleryItem[]>([]);
+  const [customSizes, setCustomSizes] = useState<CustomSizeDraft[]>([]);
   const [applyWatermark, setApplyWatermark] = useState(true);
   const [watermarkMode, setWatermarkMode] = useState<WatermarkMode>("corner");
   const [isSaving, setIsSaving] = useState(false);
@@ -124,7 +137,7 @@ export function ProductsManagerPanel({
   const activeColorLabels: string[] = [];
   if (negroGallery.length > 0) activeColorLabels.push("Negro");
   if (blancoGallery.length > 0) activeColorLabels.push("Blanco");
-  if (otroGallery.length > 0) {
+  if (form.esCamisetaJugador && otroGallery.length > 0) {
     activeColorLabels.push(form.colorPersonalizado.trim() || "Otro color");
   }
   const activeColorsSummary =
@@ -153,6 +166,7 @@ export function ProductsManagerPanel({
     setNegroGallery([]);
     setBlancoGallery([]);
     setOtroGallery([]);
+    setCustomSizes([]);
     if (negroInputRef.current) negroInputRef.current.value = "";
     if (blancoInputRef.current) blancoInputRef.current.value = "";
     if (otroInputRef.current) otroInputRef.current.value = "";
@@ -180,6 +194,10 @@ export function ProductsManagerPanel({
       }
     }
 
+    const isPlayerJersey = Boolean(
+      producto.es_camiseta_jugador || nextOtro.length > 0
+    );
+
     setForm({
       id: producto.id,
       nombre: producto.nombre,
@@ -187,6 +205,7 @@ export function ProductsManagerPanel({
       tipo: producto.tipo,
       color: producto.color,
       colorPersonalizado: producto.color_personalizado ?? "",
+      esCamisetaJugador: isPlayerJersey,
       precio: producto.precio !== null ? String(producto.precio) : "",
       descripcion: producto.descripcion ?? "",
       activo: producto.activo,
@@ -194,6 +213,14 @@ export function ProductsManagerPanel({
     setNegroGallery(nextNegro);
     setBlancoGallery(nextBlanco);
     setOtroGallery(nextOtro);
+    setCustomSizes(
+      normalizeCustomSizes(producto.talles_personalizados).map((s) => ({
+        id: `sz-${nextIdRef.current++}`,
+        talle: s.talle,
+        ancho: s.ancho !== null ? String(s.ancho) : "",
+        alto: s.alto !== null ? String(s.alto) : "",
+      }))
+    );
     setFeedback(null);
     if (negroInputRef.current) negroInputRef.current.value = "";
     if (blancoInputRef.current) blancoInputRef.current.value = "";
@@ -307,6 +334,41 @@ export function ProductsManagerPanel({
     });
   }
 
+  function addCustomSize(presetTalle = "") {
+    const normalized = presetTalle.trim().toUpperCase();
+    setCustomSizes((prev) => {
+      if (
+        normalized &&
+        prev.some((row) => row.talle.trim().toUpperCase() === normalized)
+      ) {
+        return prev;
+      }
+      return [
+        ...prev,
+        {
+          id: `sz-${nextIdRef.current++}`,
+          talle: normalized,
+          ancho: "",
+          alto: "",
+        },
+      ];
+    });
+  }
+
+  function updateCustomSize(
+    id: string,
+    field: "talle" | "ancho" | "alto",
+    value: string
+  ) {
+    setCustomSizes((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
+    );
+  }
+
+  function removeCustomSize(id: string) {
+    setCustomSizes((prev) => prev.filter((row) => row.id !== id));
+  }
+
   async function uploadGallery(
     supabase: ReturnType<typeof createClient>,
     items: readonly GalleryItem[],
@@ -366,12 +428,71 @@ export function ProductsManagerPanel({
       return;
     }
 
-    if (negroGallery.length + blancoGallery.length + otroGallery.length === 0) {
+    const effectiveOtroGallery = form.esCamisetaJugador ? otroGallery : [];
+
+    if (
+      negroGallery.length + blancoGallery.length + effectiveOtroGallery.length ===
+      0
+    ) {
       setFeedback({
         type: "error",
-        text: "Subí al menos una imagen (negro, blanco u otro color).",
+        text: form.esCamisetaJugador
+          ? "Subí al menos una imagen (otro color, negro o blanco)."
+          : "Subí al menos una imagen (negro o blanco).",
       });
       return;
+    }
+
+    const normalizedTalles: CustomProductSize[] = [];
+    if (form.esCamisetaJugador) {
+      if (customSizes.length === 0) {
+        setFeedback({
+          type: "error",
+          text: "Agregá al menos un talle disponible para la camiseta versión jugador.",
+        });
+        return;
+      }
+
+      const seenTalles = new Set<string>();
+      for (const row of customSizes) {
+        const cleanTalle = row.talle.trim().toUpperCase();
+        if (!cleanTalle) {
+          setFeedback({
+            type: "error",
+            text: "Completá el nombre de todos los talles agregados o quitá los que estén vacíos.",
+          });
+          return;
+        }
+        if (seenTalles.has(cleanTalle)) {
+          setFeedback({
+            type: "error",
+            text: `El talle "${cleanTalle}" está repetido.`,
+          });
+          return;
+        }
+        seenTalles.add(cleanTalle);
+
+        const parseDim = (raw: string, label: string): number | null | "invalid" => {
+          const trimmed = raw.trim().replace(",", ".");
+          if (!trimmed) return null;
+          const num = Number(trimmed);
+          if (!Number.isFinite(num) || num <= 0) {
+            setFeedback({
+              type: "error",
+              text: `El ${label} del talle ${cleanTalle} debe ser un número mayor a 0.`,
+            });
+            return "invalid";
+          }
+          return num;
+        };
+
+        const ancho = parseDim(row.ancho, "ancho");
+        if (ancho === "invalid") return;
+        const alto = parseDim(row.alto, "alto");
+        if (alto === "invalid") return;
+
+        normalizedTalles.push({ talle: cleanTalle, ancho, alto });
+      }
     }
 
     const parsedPrecio = form.precio.trim()
@@ -403,7 +524,10 @@ export function ProductsManagerPanel({
         return;
       }
 
-      const otroRes = await uploadGallery(supabase, otroGallery, "otro");
+      const otroRes =
+        effectiveOtroGallery.length > 0
+          ? await uploadGallery(supabase, effectiveOtroGallery, "otro")
+          : { urls: [], error: null };
       if (otroRes.error) {
         setFeedback({ type: "error", text: otroRes.error });
         return;
@@ -438,9 +562,11 @@ export function ProductsManagerPanel({
         tipo: form.tipo,
         color: finalColor,
         color_personalizado:
-          otroRes.urls.length > 0
+          form.esCamisetaJugador && otroRes.urls.length > 0
             ? form.colorPersonalizado.trim() || null
             : null,
+        es_camiseta_jugador: form.esCamisetaJugador,
+        talles_personalizados: form.esCamisetaJugador ? normalizedTalles : [],
         imagen_url: allUrls[0],
         imagenes_urls: allUrls,
         imagenes_por_color: byColorPayload,
@@ -608,7 +734,7 @@ export function ProductsManagerPanel({
       ? "Fotos color Negro"
       : isBlanco
         ? "Fotos color Blanco"
-        : "Fotos Otro color (Camisetas)";
+        : "Fotos Otro color (Camiseta)";
     const emptyButtonLabel = isNegro
       ? "Subir fotos (negro)"
       : isBlanco
@@ -876,11 +1002,163 @@ export function ProductsManagerPanel({
               </div>
             </div>
 
+            {/* Booleano: Camiseta versión jugador */}
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 transition hover:border-brand/50">
+                <div>
+                  <span className="block text-xs font-semibold text-neutral-950">
+                    Camiseta versión jugador
+                  </span>
+                  <span className="block text-[11px] text-neutral-500">
+                    Activá esta opción para subir fotos en otro color y definir
+                    talle por talle con sus medidas.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.esCamisetaJugador}
+                  onChange={(e) =>
+                    setForm({ ...form, esCamisetaJugador: e.target.checked })
+                  }
+                  className="h-4 w-4 shrink-0 accent-brand"
+                />
+              </label>
+
+              {form.esCamisetaJugador && (
+                <div className="space-y-3.5 rounded-2xl border border-brand/30 bg-brand/[0.04] p-3.5">
+                  {renderColorUploader("otro")}
+
+                  {/* Talles y medidas disponibles uno por uno */}
+                  <div className="rounded-2xl border border-neutral-200 bg-white p-3.5">
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs font-semibold text-neutral-950">
+                          Talles y medidas disponibles
+                        </h3>
+                        <p className="text-[11px] text-neutral-500">
+                          Agregá solo los talles que tenés en stock con sus
+                          medidas (cm).
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">
+                        {customSizes.length}
+                      </span>
+                    </div>
+
+                    {/* Chips rápidos para sumar talles */}
+                    <div className="mb-3 flex flex-wrap gap-1.5">
+                      {CUSTOM_SIZE_PRESETS.map((preset) => {
+                        const alreadyAdded = customSizes.some(
+                          (row) => row.talle.trim().toUpperCase() === preset
+                        );
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            disabled={alreadyAdded}
+                            onClick={() => addCustomSize(preset)}
+                            className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition ${
+                              alreadyAdded
+                                ? "cursor-default border-brand/30 bg-brand/10 text-brand"
+                                : "border-neutral-200 bg-neutral-50 text-neutral-800 hover:border-brand hover:bg-white hover:text-brand"
+                            }`}
+                          >
+                            {alreadyAdded ? preset : `+ ${preset}`}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => addCustomSize("")}
+                        className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-neutral-300 bg-white px-2.5 text-[11px] font-semibold text-neutral-700 transition hover:border-brand hover:text-brand"
+                      >
+                        <Plus className="h-3 w-3" />
+                        Otro talle
+                      </button>
+                    </div>
+
+                    {customSizes.length > 0 ? (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 px-1 text-[10px] font-semibold tracking-wide text-neutral-500 uppercase">
+                          <span>Talle</span>
+                          <span>Ancho (cm)</span>
+                          <span>Alto (cm)</span>
+                          <span className="w-7" aria-hidden="true" />
+                        </div>
+                        {customSizes.map((row) => (
+                          <div
+                            key={row.id}
+                            className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2"
+                          >
+                            <input
+                              type="text"
+                              value={row.talle}
+                              onChange={(e) =>
+                                updateCustomSize(
+                                  row.id,
+                                  "talle",
+                                  e.target.value.toUpperCase()
+                                )
+                              }
+                              placeholder="Ej: M"
+                              aria-label="Talle"
+                              className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-2.5 text-xs font-semibold text-neutral-950 uppercase placeholder:text-neutral-400 focus:border-brand focus:bg-white focus:outline-none"
+                            />
+                            <input
+                              type="number"
+                              min={1}
+                              step="0.5"
+                              value={row.ancho}
+                              onChange={(e) =>
+                                updateCustomSize(row.id, "ancho", e.target.value)
+                              }
+                              placeholder="Ej: 52"
+                              aria-label={`Ancho talle ${row.talle || ""}`}
+                              className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-2.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:bg-white focus:outline-none"
+                            />
+                            <input
+                              type="number"
+                              min={1}
+                              step="0.5"
+                              value={row.alto}
+                              onChange={(e) =>
+                                updateCustomSize(row.id, "alto", e.target.value)
+                              }
+                              placeholder="Ej: 72"
+                              aria-label={`Alto talle ${row.talle || ""}`}
+                              className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-2.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:bg-white focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeCustomSize(row.id)}
+                              aria-label={`Quitar talle ${row.talle || ""}`}
+                              className="flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 text-neutral-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 px-3 py-2.5 text-center text-[11px] text-neutral-500">
+                        Tocá un talle arriba (ej. + M o + L) para agregar sus
+                        medidas.
+                      </p>
+                    )}
+
+                    <p className="mt-2.5 text-[11px] text-neutral-500">
+                      Solo estos talles se muestran disponibles en la web. Si se
+                      agota un talle, eliminalo con la X.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Carga de fotos por color (si no subís un color, queda deshabilitado en el catálogo) */}
             <div className="space-y-3">
               {renderColorUploader("negro")}
               {renderColorUploader("blanco")}
-              {renderColorUploader("otro")}
               <p className="text-[11px] text-neutral-500">
                 Si solo subís fotos en un color, el resto no se muestra al
                 cliente. JPG, PNG o WEBP hasta 5 MB c/u.
@@ -1140,6 +1418,11 @@ export function ProductsManagerPanel({
                           >
                             {producto.activo ? "Visible" : "Oculto"}
                           </span>
+                          {producto.es_camiseta_jugador && (
+                            <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
+                              Versión jugador
+                            </span>
+                          )}
                           {countBadges.length > 0 && (
                             <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
                               {countBadges.join(" · ")}
@@ -1148,11 +1431,19 @@ export function ProductsManagerPanel({
                         </div>
                         <p className="mt-0.5 text-xs text-neutral-500">
                           {CLUB_LABELS[producto.club]} ·{" "}
-                          {TIPO_LABELS[producto.tipo]} ·{" "}
+                          {getProductTypeLabel(producto)} ·{" "}
                           {producto.color === "otro" &&
                           producto.color_personalizado?.trim()
                             ? producto.color_personalizado.trim()
                             : PRODUCT_COLOR_OPTION_LABELS[producto.color]}
+                          {producto.es_camiseta_jugador && (() => {
+                            const list = normalizeCustomSizes(
+                              producto.talles_personalizados
+                            ).map((s) => s.talle);
+                            return list.length > 0
+                              ? ` · Talles: ${list.join(", ")}`
+                              : " · Sin talles";
+                          })()}
                         </p>
                         <p className="mt-0.5 text-xs font-medium text-neutral-700">
                           {priceLabel ?? "Sin precio (A pedido)"}

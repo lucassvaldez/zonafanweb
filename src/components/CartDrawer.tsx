@@ -22,9 +22,10 @@ import {
   formatPriceARS,
   getColorDisplayLabel,
   isVariantInStock,
+  normalizeCustomSizes,
 } from "@/lib/stock";
 import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
-import type { ProductoRow, StockBaseRow } from "@/types/database";
+import type { ProductoRow, StockBaseRow, VisibleSize } from "@/types/database";
 
 export function CartDrawer() {
   const {
@@ -66,12 +67,18 @@ export function CartDrawer() {
 
     try {
       let stockRows: StockBaseRow[] = [];
-      let activeProductIds = new Set<string>();
+      let productMap = new Map<
+        string,
+        Pick<
+          ProductoRow,
+          "id" | "activo" | "es_camiseta_jugador" | "talles_personalizados"
+        >
+      >();
 
       if (!isSupabaseConfigured()) {
         stockRows = DEMO_STOCK_BASE;
-        activeProductIds = new Set(
-          DEMO_PRODUCTOS.filter((p) => p.activo).map((p) => p.id)
+        productMap = new Map(
+          DEMO_PRODUCTOS.filter((p) => p.activo).map((p) => [p.id, p])
         );
       } else {
         const supabase = createClient();
@@ -83,7 +90,7 @@ export function CartDrawer() {
             .select("id, tipo, color, talle_real, disponible"),
           supabase
             .from("productos")
-            .select("id, activo")
+            .select("id, activo, es_camiseta_jugador, talles_personalizados")
             .in("id", productIds),
         ]);
 
@@ -95,23 +102,36 @@ export function CartDrawer() {
         }
 
         stockRows = (stockRes.data ?? []) as StockBaseRow[];
-        activeProductIds = new Set(
-          ((productosRes.data ?? []) as Pick<ProductoRow, "id" | "activo">[])
+        productMap = new Map(
+          (
+            (productosRes.data ?? []) as Pick<
+              ProductoRow,
+              "id" | "activo" | "es_camiseta_jugador" | "talles_personalizados"
+            >[]
+          )
             .filter((p) => p.activo)
-            .map((p) => p.id)
+            .map((p) => [p.id, p])
         );
       }
 
       const unavailableKeys: string[] = [];
       for (const item of items) {
-        const productIsActive = activeProductIds.has(item.productoId);
-        const variantAvailable = isVariantInStock(
-          stockRows,
-          item.tipo,
-          item.color,
-          item.talleVisible
-        );
-        if (!productIsActive || !variantAvailable) {
+        const prod = productMap.get(item.productoId);
+        if (!prod || !prod.activo) {
+          unavailableKeys.push(item.key);
+          continue;
+        }
+        const variantAvailable = prod.es_camiseta_jugador
+          ? normalizeCustomSizes(prod.talles_personalizados).some(
+              (s) => s.talle === item.talleVisible
+            )
+          : isVariantInStock(
+              stockRows,
+              item.tipo,
+              item.color,
+              item.talleVisible as VisibleSize
+            );
+        if (!variantAvailable) {
           unavailableKeys.push(item.key);
         }
       }
@@ -155,7 +175,7 @@ export function CartDrawer() {
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-neutral-950/70 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 bg-black/50 transition-opacity"
         onClick={closeCart}
         aria-hidden="true"
       />
@@ -293,7 +313,9 @@ export function CartDrawer() {
                               {item.nombre}
                             </h3>
                             <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
-                              {TIPO_LABELS[item.tipo]}
+                              {item.esCamisetaJugador
+                                ? "Camiseta versión jugador"
+                                : TIPO_LABELS[item.tipo]}
                             </p>
                           </div>
                           <button

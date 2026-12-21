@@ -23,7 +23,7 @@ const EMPTY_CART: CartItem[] = [];
 interface AddItemInput {
   producto: ProductoRow;
   color: GarmentColor;
-  talleVisible: VisibleSize;
+  talleVisible: string;
 }
 
 interface CartContextValue {
@@ -45,7 +45,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 function makeItemKey(
   productoId: string,
   color: GarmentColor,
-  talleVisible: VisibleSize
+  talleVisible: string
 ): string {
   return `${productoId}__${color}__${talleVisible}`;
 }
@@ -129,7 +129,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = useCallback(({ producto, color, talleVisible }: AddItemInput) => {
     const key = makeItemKey(producto.id, color, talleVisible);
-    const talleReal = mapVisibleSizeToRealSize(producto.tipo, talleVisible);
+    const talleReal = producto.es_camiseta_jugador
+      ? talleVisible
+      : mapVisibleSizeToRealSize(producto.tipo, talleVisible as VisibleSize);
     const prev = readCartSnapshot();
     const existingIndex = prev.findIndex((item) => item.key === key);
 
@@ -155,6 +157,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           : color,
       talleVisible,
       talleReal,
+      esCamisetaJugador: Boolean(producto.es_camiseta_jugador),
       imagenUrl: getProductImagesForColor(producto, color)[0] ?? producto.imagen_url,
       precio: producto.precio,
       cantidad: 1,

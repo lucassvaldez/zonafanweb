@@ -106,6 +106,8 @@ create table if not exists public.productos (
   tipo text not null check (tipo in ('remera', 'musculosa')),
   color text not null default 'ambos' check (color in ('negro', 'blanco', 'ambos', 'otro')),
   color_personalizado text null,
+  es_camiseta_jugador boolean not null default false,
+  talles_personalizados jsonb not null default '[]'::jsonb,
   imagen_url text not null check (char_length(trim(imagen_url)) > 0),
   imagenes_urls text[] not null default '{}'::text[],
   imagenes_por_color jsonb not null default '{}'::jsonb,
