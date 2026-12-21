@@ -97,9 +97,7 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
           </h1>
 
           <p className="mt-1.5 max-w-xl text-[12px] leading-snug text-neutral-300 sm:mt-2.5 sm:text-sm sm:leading-relaxed">
-            Remeras oversize y musculosas de tu equipo, 100% algodón 24.1.
-            <br />
-            Talles de S al 2XL en negro y blanco.
+            Remeras oversize y musculosas de tu equipo, 100% algodón 24.1. Diseños exclusivos estampados en DTF.
           </p>
 
           {/* CTAs: 50/50% en mobile, en línea desde sm */}
