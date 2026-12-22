@@ -1,7 +1,10 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
-import { getProductBySlugOrId } from "@/lib/catalog-data";
+import {
+  getProductBySlugOrId,
+  getPublicCatalogData,
+} from "@/lib/catalog-data";
 import { getProductPath } from "@/lib/slug";
 import {
   CLUB_LABELS,
@@ -11,7 +14,20 @@ import {
 } from "@/lib/stock";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 30;
+export const revalidate = 60;
+export const dynamicParams = true;
+
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  try {
+    const { productos } = await getPublicCatalogData();
+    return productos
+      .map((p) => p.slug?.trim())
+      .filter((s): s is string => Boolean(s))
+      .map((slug) => ({ slug }));
+  } catch {
+    return [];
+  }
+}
 
 interface ProductSlugPageProps {
   params: Promise<{ slug: string }>;
@@ -55,7 +71,7 @@ export async function generateMetadata({
       : normalizedDescription;
   const canonicalPath = getProductPath(producto);
   const ogSlug = producto.slug?.trim() || producto.id;
-  const ogImageUrl = `${SITE_URL}/api/og/producto/${encodeURIComponent(ogSlug)}.jpg`;
+  const ogImageUrl = `${SITE_URL}/api/og/producto/${encodeURIComponent(ogSlug)}.jpg?v=2`;
 
   return {
     title,
