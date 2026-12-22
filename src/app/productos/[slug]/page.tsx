@@ -41,17 +41,21 @@ export async function generateMetadata({
   const title = priceSummary
     ? `${producto.nombre} (${priceSummary}) — Zona Fan`
     : `${producto.nombre} — Zona Fan`;
-  const description = producto.descripcion
+  const rawDescription = producto.descripcion
     ? priceSummary
       ? `${priceSummary} · ${producto.descripcion}`
       : producto.descripcion
     : `${getProductTypeLabel(producto)} de ${CLUB_LABELS[producto.club]}${
         priceSummary ? ` · ${priceSummary}` : ""
       }. Pedí directo por WhatsApp en Zona Fan (@zona.fann).`;
+  const normalizedDescription = rawDescription.replace(/\s+/g, " ").trim();
+  const description =
+    normalizedDescription.length > 160
+      ? `${normalizedDescription.slice(0, 157).trimEnd()}…`
+      : normalizedDescription;
   const canonicalPath = getProductPath(producto);
-  const ogImageUrl = producto.imagen_url.startsWith("http")
-    ? producto.imagen_url
-    : `${SITE_URL}${producto.imagen_url}`;
+  const ogSlug = producto.slug?.trim() || producto.id;
+  const ogImageUrl = `${SITE_URL}/api/og/producto/${encodeURIComponent(ogSlug)}.jpg`;
 
   return {
     title,
@@ -69,6 +73,10 @@ export async function generateMetadata({
       images: [
         {
           url: ogImageUrl,
+          secureUrl: ogImageUrl,
+          type: "image/jpeg",
+          width: 800,
+          height: 800,
           alt: `${producto.nombre} — Zona Fan`,
         },
       ],
