@@ -377,7 +377,10 @@ export function ProductCard({
                   key={size}
                   type="button"
                   disabled={!inStock}
-                  onClick={() => setSelectedSize(size)}
+                  onClick={() =>
+                    setSelectedSize((prev) => (prev === size ? null : size))
+                  }
+                  aria-pressed={active}
                   className={`h-7 rounded-lg text-[10px] font-semibold tracking-tighter transition active:scale-95 sm:h-9 sm:rounded-xl sm:text-xs sm:tracking-normal ${
                     sizes.length !== 5 ? "min-w-[36px] px-2 sm:min-w-[44px] sm:px-3" : ""
                   } ${

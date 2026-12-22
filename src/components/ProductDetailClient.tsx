@@ -558,7 +558,10 @@ export function ProductDetailClient({
                       key={size}
                       type="button"
                       disabled={!inStock}
-                      onClick={() => setSelectedSize(size)}
+                      onClick={() =>
+                        setSelectedSize((prev) => (prev === size ? null : size))
+                      }
+                      aria-pressed={active}
                       className={`h-11 rounded-full border text-sm font-medium transition active:scale-95 ${
                         sizes.length !== 5 ? "min-w-[54px] px-4" : ""
                       } ${

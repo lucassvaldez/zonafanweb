@@ -324,7 +324,9 @@ export function CatalogClient({
                   <button
                     key={tab.value}
                     type="button"
-                    onClick={() => handleClubChange(tab.value)}
+                    onClick={() =>
+                      handleClubChange(club === tab.value ? "todos" : tab.value)
+                    }
                     className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
                       active
                         ? "border-brand bg-neutral-950 text-white ring-2 ring-brand/35"
@@ -375,7 +377,13 @@ export function CatalogClient({
                 <button
                   key={tab.value}
                   type="button"
-                  onClick={() => handleTipoChange(tab.value)}
+                  onClick={() =>
+                    handleTipoChange(
+                      tab.value !== "todos" && tipo === tab.value
+                        ? "todos"
+                        : tab.value
+                    )
+                  }
                   className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-medium transition active:scale-95 ${
                     active
                       ? "border-neutral-950 bg-neutral-950 text-white shadow-xs"

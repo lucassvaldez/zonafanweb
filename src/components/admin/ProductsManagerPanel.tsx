@@ -393,6 +393,30 @@ export function ProductsManagerPanel({
     setCustomSizes((prev) => prev.filter((row) => row.id !== id));
   }
 
+  function togglePresetSize(presetTalle: string) {
+    const normalized = presetTalle.trim().toUpperCase();
+    if (!normalized) return;
+    setCustomSizes((prev) => {
+      const exists = prev.some(
+        (row) => row.talle.trim().toUpperCase() === normalized
+      );
+      if (exists) {
+        return prev.filter(
+          (row) => row.talle.trim().toUpperCase() !== normalized
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: `sz-${nextIdRef.current++}`,
+          talle: normalized,
+          ancho: "",
+          alto: "",
+        },
+      ];
+    });
+  }
+
   async function uploadGallery(
     supabase: ReturnType<typeof createClient>,
     items: readonly GalleryItem[],
@@ -1239,11 +1263,16 @@ export function ProductsManagerPanel({
                           <button
                             key={preset}
                             type="button"
-                            disabled={alreadyAdded}
-                            onClick={() => addCustomSize(preset)}
-                            className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition ${
+                            aria-pressed={alreadyAdded}
+                            title={
                               alreadyAdded
-                                ? "cursor-default border-brand/30 bg-brand/10 text-brand"
+                                ? `Quitar talle ${preset}`
+                                : `Agregar talle ${preset}`
+                            }
+                            onClick={() => togglePresetSize(preset)}
+                            className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition active:scale-95 ${
+                              alreadyAdded
+                                ? "border-brand/40 bg-brand/10 text-brand hover:border-red-300 hover:bg-red-50 hover:text-red-600"
                                 : "border-neutral-200 bg-neutral-50 text-neutral-800 hover:border-brand hover:bg-white hover:text-brand"
                             }`}
                           >
@@ -1501,7 +1530,11 @@ export function ProductsManagerPanel({
                   <button
                     key={clubKey}
                     type="button"
-                    onClick={() => setClubFilter(clubKey)}
+                    onClick={() =>
+                      setClubFilter((prev) =>
+                        prev === clubKey ? "todos" : clubKey
+                      )
+                    }
                     aria-pressed={active}
                     className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
                       active
