@@ -12,6 +12,7 @@ import {
 import { ProductCard } from "@/components/ProductCard";
 import { HeroBanner } from "@/components/HeroBanner";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
+import { RevealOnScroll } from "@/components/RevealOnScroll";
 import { CLUB_CREST_SRC, normalizeCustomSizes } from "@/lib/stock";
 import type { Club, GarmentType, ProductoRow, StockBaseRow } from "@/types/database";
 
@@ -173,7 +174,7 @@ export function CatalogClient({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+    <div className="relative z-10 mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
       {/* Banner discreto si aún no hay .env.local */}
       {isDemoMode && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
@@ -254,7 +255,7 @@ export function CatalogClient({
             type="submit"
             aria-label="Buscar"
             title="Buscar"
-            className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-neutral-950 text-white transition hover:bg-brand"
+            className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-neutral-950 text-white transition hover:bg-brand active:scale-95"
           >
             <Search className="h-3.5 w-3.5" />
           </button>
@@ -324,7 +325,7 @@ export function CatalogClient({
                     key={tab.value}
                     type="button"
                     onClick={() => handleClubChange(tab.value)}
-                    className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                    className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
                       active
                         ? "border-brand bg-neutral-950 text-white ring-2 ring-brand/35"
                         : "border-neutral-800/80 bg-neutral-900/80 text-neutral-300 opacity-85 hover:border-brand hover:text-white hover:opacity-100"
@@ -347,7 +348,7 @@ export function CatalogClient({
                   key={tab.value}
                   type="button"
                   onClick={() => handleClubChange(tab.value)}
-                  className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-semibold transition ${
+                  className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-semibold transition active:scale-95 ${
                     active
                       ? "border-brand bg-brand text-white"
                       : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-neutral-950"
@@ -375,7 +376,7 @@ export function CatalogClient({
                   key={tab.value}
                   type="button"
                   onClick={() => handleTipoChange(tab.value)}
-                  className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-medium transition ${
+                  className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-medium transition active:scale-95 ${
                     active
                       ? "border-neutral-950 bg-neutral-950 text-white shadow-xs"
                       : "border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-brand hover:text-neutral-950"
@@ -418,15 +419,20 @@ export function CatalogClient({
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
-            {paginatedProducts.map((producto) => (
-              <ProductCard
-                key={producto.id}
-                producto={producto}
-                stockBase={stockBase}
-                onOpenSizeGuide={(size, prod) =>
-                  setSizeGuideState({ open: true, size, producto: prod ?? null })
-                }
-              />
+            {paginatedProducts.map((producto, index) => (
+              <RevealOnScroll
+                key={`${safePage}-${producto.id}`}
+                delayMs={(index % (isDesktop ? 4 : 2)) * 65}
+                className="h-full"
+              >
+                <ProductCard
+                  producto={producto}
+                  stockBase={stockBase}
+                  onOpenSizeGuide={(size, prod) =>
+                    setSizeGuideState({ open: true, size, producto: prod ?? null })
+                  }
+                />
+              </RevealOnScroll>
             ))}
           </div>
 
@@ -446,7 +452,7 @@ export function CatalogClient({
                   onClick={() => goToPage(safePage - 1)}
                   disabled={safePage === 1}
                   aria-label="Página anterior"
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-800 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-800"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-800 transition hover:border-brand hover:text-brand active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-800 disabled:active:scale-100"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Anterior</span>
@@ -468,7 +474,7 @@ export function CatalogClient({
                       onClick={() => goToPage(entry)}
                       aria-label={`Ir a la página ${entry}`}
                       aria-current={entry === safePage ? "page" : undefined}
-                      className={`flex h-9 min-w-9 items-center justify-center rounded-full border px-3 text-xs font-semibold transition ${
+                      className={`flex h-9 min-w-9 items-center justify-center rounded-full border px-3 text-xs font-semibold transition active:scale-95 ${
                         entry === safePage
                           ? "border-neutral-950 bg-neutral-950 text-white"
                           : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-brand"
@@ -484,7 +490,7 @@ export function CatalogClient({
                   onClick={() => goToPage(safePage + 1)}
                   disabled={safePage === totalPages}
                   aria-label="Página siguiente"
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-800 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-800"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-800 transition hover:border-brand hover:text-brand active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-800 disabled:active:scale-100"
                 >
                   <span className="hidden sm:inline">Siguiente</span>
                   <ChevronRight className="h-3.5 w-3.5" />

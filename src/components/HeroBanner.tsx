@@ -60,7 +60,7 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
   return (
     <section
       aria-label="Banner principal Zona Fan"
-      className="relative mb-5 overflow-hidden rounded-2xl bg-neutral-950 text-white sm:mb-7 sm:rounded-3xl"
+      className="zf-hero-enter relative mb-5 overflow-hidden rounded-2xl bg-neutral-950 text-white sm:mb-7 sm:rounded-3xl"
     >
       {/* Imagen de fondo real + overlays para máxima legibilidad */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -105,18 +105,18 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
             <button
               type="button"
               onClick={scrollToCatalog}
-              className="inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-hover sm:h-10 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
+              className="group inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-brand-hover active:scale-[0.98] sm:h-10 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
             >
               <span className="sm:hidden">Catálogo</span>
               <span className="hidden sm:inline">Ver catálogo</span>
-              <ArrowDownRight className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+              <ArrowDownRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5 sm:h-4 sm:w-4" />
             </button>
 
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-3 text-xs font-medium text-white transition hover:border-brand hover:bg-brand/15 sm:h-10 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
+              className="inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-3 text-xs font-medium text-white transition hover:-translate-y-0.5 hover:border-brand hover:bg-brand/15 active:scale-[0.98] sm:h-10 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
             >
               <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span className="sm:hidden">Consultar</span>
@@ -151,7 +151,7 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
                   type="button"
                   onClick={() => handleClubClick(card.club)}
                   aria-label={`Ver modelos de ${card.title}`}
-                  className="group flex h-11 w-full flex-row items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-neutral-950/55 px-2 text-left backdrop-blur-md transition hover:border-brand/60 hover:bg-neutral-950/70 sm:col-span-2 sm:h-auto sm:justify-between sm:gap-2 sm:rounded-2xl sm:px-4 sm:py-3"
+                  className="group flex h-11 w-full flex-row items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-neutral-950/55 px-2 text-left backdrop-blur-md transition hover:-translate-y-0.5 hover:border-brand/60 hover:bg-neutral-950/70 active:scale-[0.98] sm:col-span-2 sm:h-auto sm:justify-between sm:gap-2 sm:rounded-2xl sm:px-4 sm:py-3"
                 >
                   <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -176,7 +176,7 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
                   </span>
                   {/* Flecha circular desktop */}
                   <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-200 transition group-hover:border-brand group-hover:bg-brand group-hover:text-white sm:flex">
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </span>
                 </button>
               ) : (
@@ -185,7 +185,7 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
                   type="button"
                   onClick={() => handleClubClick(card.club)}
                   aria-label={`Ver modelos de ${card.title}`}
-                  className="group flex h-11 w-full flex-row items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-neutral-950/55 px-2 text-left backdrop-blur-md transition hover:border-brand/60 hover:bg-neutral-950/70 sm:h-auto sm:min-h-[140px] sm:flex-col sm:items-stretch sm:justify-between sm:rounded-2xl sm:p-4"
+                  className="group flex h-11 w-full flex-row items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-neutral-950/55 px-2 text-left backdrop-blur-md transition hover:-translate-y-0.5 hover:border-brand/60 hover:bg-neutral-950/70 active:scale-[0.98] sm:h-auto sm:min-h-[140px] sm:flex-col sm:items-stretch sm:justify-between sm:rounded-2xl sm:p-4"
                 >
                   <div className="flex shrink-0 items-center justify-center sm:w-full sm:flex-1 sm:py-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -211,7 +211,7 @@ export function HeroBanner({ onSelectClub }: HeroBannerProps) {
                       </p>
                     </div>
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-200 transition group-hover:border-brand group-hover:bg-brand group-hover:text-white">
-                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </span>
                   </div>
                 </button>

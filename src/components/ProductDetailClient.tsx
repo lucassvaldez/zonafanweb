@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
+import { RevealOnScroll } from "@/components/RevealOnScroll";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -390,7 +391,7 @@ export function ProductDetailClient({
             <button
               type="button"
               onClick={handleCopyLink}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition active:scale-95 ${
                 copiedLink
                   ? "border-emerald-300 bg-emerald-50 text-emerald-700"
                   : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-brand"
@@ -467,7 +468,7 @@ export function ProductDetailClient({
                       key={color}
                       type="button"
                       onClick={() => handleColorChange(color)}
-                      className={`inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition ${
+                      className={`inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition active:scale-95 ${
                         active
                           ? "border-neutral-950 bg-neutral-950 text-white"
                           : "border-neutral-200 bg-white text-neutral-900 hover:border-brand"
@@ -558,7 +559,7 @@ export function ProductDetailClient({
                       type="button"
                       disabled={!inStock}
                       onClick={() => setSelectedSize(size)}
-                      className={`h-11 rounded-full border text-sm font-medium transition ${
+                      className={`h-11 rounded-full border text-sm font-medium transition active:scale-95 ${
                         sizes.length !== 5 ? "min-w-[54px] px-4" : ""
                       } ${
                         active
@@ -581,7 +582,7 @@ export function ProductDetailClient({
             type="button"
             onClick={handleAddToOrder}
             disabled={!effectiveSize}
-            className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 text-sm font-medium text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:border disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500"
+            className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 text-sm font-medium text-white transition hover:bg-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:border disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:active:scale-100"
           >
             {justAdded ? (
               <>
@@ -718,63 +719,64 @@ export function ProductDetailClient({
           </h2>
 
           <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4">
-            {related.map((item) => {
+            {related.map((item, idx) => {
               const itemPricing = getProductPricing(item);
               const itemPrice = formatPriceARS(itemPricing.effectivePrice);
               const itemOriginalPrice = formatPriceARS(itemPricing.originalPrice);
               return (
-                <Link
-                  key={item.id}
-                  href={getProductPath(item)}
-                  prefetch={true}
-                  className="group block"
-                >
-                  <div
-                    onContextMenu={(event) => event.preventDefault()}
-                    onDragStart={(event) => event.preventDefault()}
-                    className="protected-media relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-neutral-100 select-none"
+                <RevealOnScroll key={item.id} delayMs={idx * 70}>
+                  <Link
+                    href={getProductPath(item)}
+                    prefetch={true}
+                    className="group block transition-transform duration-300 hover:-translate-y-1"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.imagen_url}
-                      alt={item.nombre}
-                      loading="lazy"
-                      draggable={false}
-                      className="protected-media pointer-events-none h-full w-full object-cover transition duration-500 select-none group-hover:scale-[1.03]"
-                    />
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/80 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md">
+                    <div
+                      onContextMenu={(event) => event.preventDefault()}
+                      onDragStart={(event) => event.preventDefault()}
+                      className="protected-media relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-neutral-100 select-none"
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={CLUB_CREST_SRC[item.club]}
-                        alt={`Escudo de ${CLUB_SHORT_LABELS[item.club]}`}
-                        className="h-3.5 w-3.5 shrink-0 object-contain"
+                        src={item.imagen_url}
+                        alt={item.nombre}
+                        loading="lazy"
+                        draggable={false}
+                        className="protected-media pointer-events-none h-full w-full object-cover transition duration-500 select-none group-hover:scale-[1.03]"
                       />
-                      {CLUB_SHORT_LABELS[item.club]}
-                    </span>
-                    {itemPricing.hasDiscount &&
-                      itemPricing.discountPercent !== null && (
-                        <span className="absolute bottom-3 left-3 inline-flex items-center rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                          -{itemPricing.discountPercent}% OFF
-                        </span>
-                      )}
-                  </div>
-                  <h3 className="mt-3 text-sm font-semibold text-neutral-950 group-hover:underline">
-                    {item.nombre}
-                  </h3>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-xs text-neutral-500">
-                    <span className="truncate">{getProductTypeLabel(item)}</span>
-                    <div className="flex shrink-0 items-baseline gap-1.5">
-                      {itemPricing.hasDiscount && itemOriginalPrice && (
-                        <span className="text-[11px] text-neutral-400 line-through">
-                          {itemOriginalPrice}
-                        </span>
-                      )}
-                      <span className="font-semibold text-neutral-900">
-                        {itemPrice ?? "A pedido"}
+                      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/80 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={CLUB_CREST_SRC[item.club]}
+                          alt={`Escudo de ${CLUB_SHORT_LABELS[item.club]}`}
+                          className="h-3.5 w-3.5 shrink-0 object-contain"
+                        />
+                        {CLUB_SHORT_LABELS[item.club]}
                       </span>
+                      {itemPricing.hasDiscount &&
+                        itemPricing.discountPercent !== null && (
+                          <span className="absolute bottom-3 left-3 inline-flex items-center rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                            -{itemPricing.discountPercent}% OFF
+                          </span>
+                        )}
                     </div>
-                  </div>
-                </Link>
+                    <h3 className="mt-3 text-sm font-semibold text-neutral-950 group-hover:underline">
+                      {item.nombre}
+                    </h3>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-xs text-neutral-500">
+                      <span className="truncate">{getProductTypeLabel(item)}</span>
+                      <div className="flex shrink-0 items-baseline gap-1.5">
+                        {itemPricing.hasDiscount && itemOriginalPrice && (
+                          <span className="text-[11px] text-neutral-400 line-through">
+                            {itemOriginalPrice}
+                          </span>
+                        )}
+                        <span className="font-semibold text-neutral-900">
+                          {itemPrice ?? "A pedido"}
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                </RevealOnScroll>
               );
             })}
           </div>

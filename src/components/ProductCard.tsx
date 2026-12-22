@@ -152,7 +152,7 @@ export function ProductCard({
   }
 
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-neutral-200/90 bg-white p-2 shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition hover:shadow-[0_14px_38px_rgba(0,0,0,0.1)] sm:rounded-[28px] sm:p-3.5">
+    <article className="group flex h-full flex-col rounded-2xl border border-neutral-200/90 bg-white p-2 shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_14px_38px_rgba(0,0,0,0.1)] sm:rounded-[28px] sm:p-3.5">
       {/* Imagen (cambia según el color seleccionado) */}
       <Link
         href={productPath}
@@ -237,7 +237,7 @@ export function ProductCard({
                   title={`Color ${colorText}${!available ? " (sin stock)" : ""}`}
                   aria-label={`Color ${colorText}`}
                   aria-pressed={active}
-                  className={`h-3.5 w-3.5 rounded-full border transition sm:h-4 sm:w-4 ${
+                  className={`h-3.5 w-3.5 rounded-full border transition active:scale-95 sm:h-4 sm:w-4 ${
                     color === "negro"
                       ? "border-neutral-700 bg-neutral-950"
                       : color === "blanco"
@@ -378,7 +378,7 @@ export function ProductCard({
                   type="button"
                   disabled={!inStock}
                   onClick={() => setSelectedSize(size)}
-                  className={`h-7 rounded-lg text-[10px] font-semibold tracking-tighter transition sm:h-9 sm:rounded-xl sm:text-xs sm:tracking-normal ${
+                  className={`h-7 rounded-lg text-[10px] font-semibold tracking-tighter transition active:scale-95 sm:h-9 sm:rounded-xl sm:text-xs sm:tracking-normal ${
                     sizes.length !== 5 ? "min-w-[36px] px-2 sm:min-w-[44px] sm:px-3" : ""
                   } ${
                     active
@@ -402,7 +402,7 @@ export function ProductCard({
             type="button"
             onClick={handleAddToOrder}
             disabled={!effectiveSize}
-            className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[11px] font-semibold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:border disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500 sm:h-11 sm:gap-2 sm:text-xs"
+            className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[11px] font-semibold text-white transition hover:bg-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:border disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:active:scale-100 sm:h-11 sm:gap-2 sm:text-xs"
           >
             {justAdded ? (
               <>
@@ -435,7 +435,7 @@ export function ProductCard({
                 ? "Enlace copiado al portapapeles"
                 : `Copiar enlace de ${producto.nombre}`
             }
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition sm:h-11 sm:w-11 ${
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition active:scale-95 sm:h-11 sm:w-11 ${
               copiedLink
                 ? "border-emerald-300 bg-emerald-50 text-emerald-700"
                 : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-brand"

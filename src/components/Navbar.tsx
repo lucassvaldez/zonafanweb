@@ -51,7 +51,7 @@ export function Navbar() {
           <Link
             href="/"
             aria-label="Zona Fan - Inicio"
-            className="flex items-center justify-center transition hover:opacity-80"
+            className="flex items-center justify-center transition-transform duration-200 hover:scale-105 hover:opacity-85 active:scale-95"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -67,12 +67,15 @@ export function Navbar() {
               type="button"
               onClick={openCart}
               aria-label="Abrir pedido"
-              className="relative flex h-10 items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-950 transition hover:border-brand hover:bg-neutral-50"
+              className="relative flex h-10 items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-950 transition hover:border-brand hover:bg-neutral-50 active:scale-95"
             >
               <ShoppingBag className="h-4 w-4" />
               <span className="hidden sm:inline">Pedido</span>
               {isHydrated && totalItems > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-semibold text-white">
+                <span
+                  key={totalItems}
+                  className="zf-badge-pop flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-semibold text-white"
+                >
                   {totalItems}
                 </span>
               )}
