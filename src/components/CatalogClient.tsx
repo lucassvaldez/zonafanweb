@@ -1,7 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronDown, Search, X, Sparkles } from "lucide-react";
+import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { HeroBanner } from "@/components/HeroBanner";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
@@ -37,6 +44,47 @@ const TIPO_TABS: readonly { value: TipoFilter; label: string }[] = [
   { value: "camiseta", label: "Camiseta" },
 ];
 
+const ITEMS_PER_PAGE_DESKTOP = 12;
+const ITEMS_PER_PAGE_MOBILE = 8;
+
+const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
+
+function subscribeIsDesktop(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const media = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function getIsDesktopSnapshot() {
+  if (typeof window === "undefined") return true;
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
+function getIsDesktopServerSnapshot() {
+  return true;
+}
+
+function getPageNumbers(
+  current: number,
+  total: number
+): (number | "ellipsis")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, idx) => idx + 1);
+  }
+  const pages: (number | "ellipsis")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) pages.push("ellipsis");
+  for (let p = start; p <= end; p += 1) {
+    pages.push(p);
+  }
+  if (end < total - 1) pages.push("ellipsis");
+  pages.push(total);
+  return pages;
+}
+
 export function CatalogClient({
   productos,
   stockBase,
@@ -47,15 +95,23 @@ export function CatalogClient({
 }: CatalogClientProps) {
   const [club, setClub] = useState<ClubFilter>(initialClub);
   const [tipo, setTipo] = useState<TipoFilter>(initialTipo);
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [sizeGuideState, setSizeGuideState] = useState<{
     open: boolean;
     size: string | null;
     producto: ProductoRow | null;
   }>({ open: false, size: null, producto: null });
 
+  const isDesktop = useSyncExternalStore(
+    subscribeIsDesktop,
+    getIsDesktopSnapshot,
+    getIsDesktopServerSnapshot
+  );
+
   const filteredProducts = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = appliedSearch.trim().toLowerCase();
     return productos.filter((producto) => {
       if (club !== "todos" && producto.club !== club) return false;
       if (tipo === "camiseta") {
@@ -66,10 +122,55 @@ export function CatalogClient({
       if (query && !producto.nombre.toLowerCase().includes(query)) return false;
       return true;
     });
-  }, [productos, club, tipo, search]);
+  }, [productos, club, tipo, appliedSearch]);
+
+  const pageSize = isDesktop ? ITEMS_PER_PAGE_DESKTOP : ITEMS_PER_PAGE_MOBILE;
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, filteredProducts.length);
+  const paginatedProducts = useMemo(
+    () => filteredProducts.slice(startIndex, endIndex),
+    [filteredProducts, startIndex, endIndex]
+  );
+  const pageNumbers = useMemo(
+    () => getPageNumbers(safePage, totalPages),
+    [safePage, totalPages]
+  );
 
   const hasActiveFilters =
-    club !== "todos" || tipo !== "todos" || search.trim().length > 0;
+    club !== "todos" || tipo !== "todos" || appliedSearch.trim().length > 0;
+
+  function handleClubChange(nextClub: ClubFilter) {
+    setClub(nextClub);
+    setCurrentPage(1);
+  }
+
+  function handleTipoChange(nextTipo: TipoFilter) {
+    setTipo(nextTipo);
+    setCurrentPage(1);
+  }
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAppliedSearch(searchInput.trim());
+    setCurrentPage(1);
+  }
+
+  function handleClearSearch() {
+    setSearchInput("");
+    setAppliedSearch("");
+    setCurrentPage(1);
+  }
+
+  function goToPage(page: number) {
+    const next = Math.max(1, Math.min(totalPages, page));
+    setCurrentPage(next);
+    const catalogEl = document.getElementById("catalogo");
+    if (catalogEl) {
+      catalogEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
@@ -96,7 +197,7 @@ export function CatalogClient({
       {/* Banner principal */}
       <HeroBanner
         onSelectClub={(selectedClub) => {
-          setClub(selectedClub);
+          handleClubChange(selectedClub);
         }}
       />
 
@@ -125,35 +226,48 @@ export function CatalogClient({
         aria-label="Filtros del catálogo"
         className="mb-6 flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-3 sm:mb-8 sm:rounded-3xl sm:p-4 lg:flex-row lg:items-center lg:justify-between"
       >
-        {/* Buscador */}
-        <div className="relative w-full lg:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+        {/* Buscador manual (solo Enter o botón de lupa) */}
+        <form
+          onSubmit={handleSearchSubmit}
+          role="search"
+          className="relative flex w-full items-center lg:max-w-xs"
+        >
           <input
             type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Buscar modelo..."
             aria-label="Buscar modelo"
-            className="h-10 w-full rounded-full bg-neutral-100 pr-9 pl-10 text-sm text-neutral-950 placeholder:text-neutral-400 focus:bg-neutral-50 focus:ring-2 focus:ring-brand focus:outline-none"
+            className="h-10 w-full rounded-full bg-neutral-100 pr-20 pl-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:bg-neutral-50 focus:ring-2 focus:ring-brand focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
-          {search && (
+          {(searchInput || appliedSearch) && (
             <button
               type="button"
-              onClick={() => setSearch("")}
+              onClick={handleClearSearch}
               aria-label="Limpiar búsqueda"
-              className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-950"
+              className="absolute top-1/2 right-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-950"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
-        </div>
+          <button
+            type="submit"
+            aria-label="Buscar"
+            title="Buscar"
+            className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-neutral-950 text-white transition hover:bg-brand"
+          >
+            <Search className="h-3.5 w-3.5" />
+          </button>
+        </form>
 
         {/* Filtros mobile: 2 desplegables compactos 50/50% */}
         <div className="grid grid-cols-2 gap-2 sm:hidden">
           <div className="relative">
             <select
               value={club}
-              onChange={(event) => setClub(event.target.value as ClubFilter)}
+              onChange={(event) =>
+                handleClubChange(event.target.value as ClubFilter)
+              }
               aria-label="Filtrar por club"
               className={`h-10 w-full appearance-none rounded-full border pr-8 pl-3.5 text-xs font-semibold transition focus:ring-2 focus:ring-brand focus:outline-none ${
                 club !== "todos"
@@ -172,7 +286,9 @@ export function CatalogClient({
           <div className="relative">
             <select
               value={tipo}
-              onChange={(event) => setTipo(event.target.value as TipoFilter)}
+              onChange={(event) =>
+                handleTipoChange(event.target.value as TipoFilter)
+              }
               aria-label="Filtrar por tipo de prenda"
               className={`h-10 w-full appearance-none rounded-full border pr-8 pl-3.5 text-xs font-semibold transition focus:ring-2 focus:ring-brand focus:outline-none ${
                 tipo !== "todos"
@@ -207,7 +323,7 @@ export function CatalogClient({
                   <button
                     key={tab.value}
                     type="button"
-                    onClick={() => setClub(tab.value)}
+                    onClick={() => handleClubChange(tab.value)}
                     className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
                       active
                         ? "border-brand bg-neutral-950 text-white ring-2 ring-brand/35"
@@ -230,7 +346,7 @@ export function CatalogClient({
                 <button
                   key={tab.value}
                   type="button"
-                  onClick={() => setClub(tab.value)}
+                  onClick={() => handleClubChange(tab.value)}
                   className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-semibold transition ${
                     active
                       ? "border-brand bg-brand text-white"
@@ -258,7 +374,7 @@ export function CatalogClient({
                 <button
                   key={tab.value}
                   type="button"
-                  onClick={() => setTipo(tab.value)}
+                  onClick={() => handleTipoChange(tab.value)}
                   className={`inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-medium transition ${
                     active
                       ? "border-neutral-950 bg-neutral-950 text-white shadow-xs"
@@ -289,7 +405,9 @@ export function CatalogClient({
               onClick={() => {
                 setClub("todos");
                 setTipo("todos");
-                setSearch("");
+                setSearchInput("");
+                setAppliedSearch("");
+                setCurrentPage(1);
               }}
               className="mt-5 rounded-full bg-neutral-950 px-6 py-2.5 text-xs font-medium text-white transition hover:bg-neutral-800"
             >
@@ -298,18 +416,83 @@ export function CatalogClient({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
-          {filteredProducts.map((producto) => (
-            <ProductCard
-              key={producto.id}
-              producto={producto}
-              stockBase={stockBase}
-              onOpenSizeGuide={(size, prod) =>
-                setSizeGuideState({ open: true, size, producto: prod ?? null })
-              }
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
+            {paginatedProducts.map((producto) => (
+              <ProductCard
+                key={producto.id}
+                producto={producto}
+                stockBase={stockBase}
+                onOpenSizeGuide={(size, prod) =>
+                  setSizeGuideState({ open: true, size, producto: prod ?? null })
+                }
+              />
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <nav
+              aria-label="Paginación del catálogo"
+              className="mt-8 flex flex-col items-center justify-between gap-3 sm:mt-10 sm:flex-row"
+            >
+              <p className="text-xs font-medium text-neutral-500">
+                Mostrando {startIndex + 1}–{endIndex} de{" "}
+                {filteredProducts.length} modelos
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => goToPage(safePage - 1)}
+                  disabled={safePage === 1}
+                  aria-label="Página anterior"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-800 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-800"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Anterior</span>
+                </button>
+
+                {pageNumbers.map((entry, idx) =>
+                  entry === "ellipsis" ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="px-1.5 text-xs text-neutral-400"
+                      aria-hidden="true"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={entry}
+                      type="button"
+                      onClick={() => goToPage(entry)}
+                      aria-label={`Ir a la página ${entry}`}
+                      aria-current={entry === safePage ? "page" : undefined}
+                      className={`flex h-9 min-w-9 items-center justify-center rounded-full border px-3 text-xs font-semibold transition ${
+                        entry === safePage
+                          ? "border-neutral-950 bg-neutral-950 text-white"
+                          : "border-neutral-200 bg-white text-neutral-700 hover:border-brand hover:text-brand"
+                      }`}
+                    >
+                      {entry}
+                    </button>
+                  )
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => goToPage(safePage + 1)}
+                  disabled={safePage === totalPages}
+                  aria-label="Página siguiente"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-800 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-800"
+                >
+                  <span className="hidden sm:inline">Siguiente</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </nav>
+          )}
+        </>
       )}
 
       <SizeGuideModal

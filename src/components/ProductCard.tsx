@@ -63,13 +63,7 @@ export function ProductCard({
 
   const sizes = useMemo(() => getProductSizes(producto), [producto]);
 
-  const [selectedSize, setSelectedSize] = useState<string | null>(() => {
-    return (
-      sizes.find((size) =>
-        isProductVariantInStock(stockBase, producto, defaultColor, size)
-      ) ?? null
-    );
-  });
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
   const [justAdded, setJustAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -124,14 +118,10 @@ export function ProductCard({
     setActiveImageIndex(0);
 
     if (
-      !selectedSize ||
+      selectedSize &&
       !isProductVariantInStock(stockBase, producto, color, selectedSize)
     ) {
-      const nextAvailable =
-        sizes.find((size) =>
-          isProductVariantInStock(stockBase, producto, color, size)
-        ) ?? null;
-      setSelectedSize(nextAvailable);
+      setSelectedSize(null);
     }
   }
 
@@ -412,7 +402,7 @@ export function ProductCard({
             type="button"
             onClick={handleAddToOrder}
             disabled={!effectiveSize}
-            className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[11px] font-semibold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 sm:h-11 sm:gap-2 sm:text-xs"
+            className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[11px] font-semibold text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:border disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500 sm:h-11 sm:gap-2 sm:text-xs"
           >
             {justAdded ? (
               <>
@@ -425,6 +415,11 @@ export function ProductCard({
                 <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <span className="sm:hidden">Agregar</span>
                 <span className="hidden sm:inline">Agregar al pedido</span>
+              </>
+            ) : colorHasStock ? (
+              <>
+                <span className="sm:hidden">Elegí talle</span>
+                <span className="hidden sm:inline">Elegí un talle</span>
               </>
             ) : (
               "Sin stock"

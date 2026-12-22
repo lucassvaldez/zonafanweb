@@ -159,13 +159,13 @@ export function ProductDetailClient({
 
   const sizes = useMemo(() => getProductSizes(liveProducto), [liveProducto]);
 
-  const [selectedSize, setSelectedSize] = useState<string | null>(() => {
-    return (
-      getProductSizes(producto).find((size) =>
-        isProductVariantInStock(stockBase, producto, defaultColor, size)
-      ) ?? null
-    );
-  });
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+
+  const colorHasStock = hasAnyStockForProductColor(
+    liveStock,
+    liveProducto,
+    selectedColor
+  );
 
   const [justAdded, setJustAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -206,14 +206,10 @@ export function ProductDetailClient({
     setSelectedColor(color);
     setImageState({ id: producto.id, color, index: 0 });
     if (
-      !selectedSize ||
+      selectedSize &&
       !isProductVariantInStock(liveStock, liveProducto, color, selectedSize)
     ) {
-      setSelectedSize(
-        sizes.find((size) =>
-          isProductVariantInStock(liveStock, liveProducto, color, size)
-        ) ?? null
-      );
+      setSelectedSize(null);
     }
   }
 
@@ -585,7 +581,7 @@ export function ProductDetailClient({
             type="button"
             onClick={handleAddToOrder}
             disabled={!effectiveSize}
-            className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 text-sm font-medium text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+            className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 text-sm font-medium text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:border disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500"
           >
             {justAdded ? (
               <>
@@ -597,6 +593,8 @@ export function ProductDetailClient({
                 <ShoppingBag className="h-4 w-4" />
                 Agregar al pedido
               </>
+            ) : colorHasStock ? (
+              "Elegí un talle para agregar"
             ) : (
               "Sin stock disponible en este color"
             )}
