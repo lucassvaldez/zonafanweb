@@ -37,9 +37,6 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
-  icons: {
-    icon: "/brand/img/logo.svg",
-  },
 };
 
 export default function RootLayout({
