@@ -37,6 +37,12 @@ export function Navbar() {
               >
                 Catálogo
               </Link>
+              <Link
+                href="/politicas"
+                className="text-sm font-medium text-neutral-700 transition hover:text-brand"
+              >
+                Políticas
+              </Link>
               <button
                 type="button"
                 onClick={() => setShowSizeGuide(true)}
@@ -93,6 +99,13 @@ export function Navbar() {
                 className="rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-900 hover:bg-neutral-100"
               >
                 Catálogo
+              </Link>
+              <Link
+                href="/politicas"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-900 hover:bg-neutral-100"
+              >
+                Políticas
               </Link>
               <button
                 type="button"
