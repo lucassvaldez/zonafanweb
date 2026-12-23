@@ -25,6 +25,52 @@ export function getProductPath(
   return `/productos/${encodeURIComponent(segment)}`;
 }
 
+export interface BuildProductSlugInput {
+  nombre: string;
+  tipo: "remera" | "musculosa";
+  esCamisetaJugador?: boolean;
+  hasNegro?: boolean;
+  hasBlanco?: boolean;
+  hasOtro?: boolean;
+  colorPersonalizado?: string | null;
+}
+
+export function buildProductSlug(input: BuildProductSlugInput): string {
+  const typePrefix =
+    input.tipo === "musculosa"
+      ? "musculosa"
+      : input.esCamisetaJugador
+        ? "camiseta"
+        : "remera";
+
+  const nameSlug = slugifyProductName(input.nombre);
+  const baseWithType =
+    nameSlug === typePrefix || nameSlug.startsWith(`${typePrefix}-`)
+      ? nameSlug
+      : `${typePrefix}-${nameSlug}`;
+
+  let colorSuffix = "";
+  if (input.hasBlanco && input.hasNegro) {
+    colorSuffix = "bn";
+  } else if (input.hasBlanco) {
+    colorSuffix = "b";
+  } else if (input.hasNegro) {
+    colorSuffix = "n";
+  } else if (input.hasOtro && input.colorPersonalizado?.trim()) {
+    colorSuffix = slugifyProductName(input.colorPersonalizado);
+  }
+
+  if (
+    colorSuffix &&
+    baseWithType !== colorSuffix &&
+    !baseWithType.endsWith(`-${colorSuffix}`)
+  ) {
+    return `${baseWithType}-${colorSuffix}`;
+  }
+
+  return baseWithType;
+}
+
 export function buildUniqueSlug(
   baseName: string,
   existingSlugs: Iterable<string>

@@ -402,6 +402,65 @@ test("getProductPath e isUuid funcionan correctamente", () => {
   assert.equal(slug.isUuid("capitan-otamendi"), false);
 });
 
+test("buildProductSlug agrega tipo (remera/musculosa/camiseta) y color (b/n/bn/otro)", () => {
+  assert.equal(
+    slug.buildProductSlug({
+      nombre: "Capitán Otamendi",
+      tipo: "remera",
+      hasNegro: true,
+      hasBlanco: false,
+    }),
+    "remera-capitan-otamendi-n"
+  );
+  assert.equal(
+    slug.buildProductSlug({
+      nombre: "Capitán Otamendi",
+      tipo: "musculosa",
+      hasNegro: true,
+      hasBlanco: false,
+    }),
+    "musculosa-capitan-otamendi-n"
+  );
+  assert.equal(
+    slug.buildProductSlug({
+      nombre: "Identidad Xeneize",
+      tipo: "remera",
+      hasNegro: false,
+      hasBlanco: true,
+    }),
+    "remera-identidad-xeneize-b"
+  );
+  assert.equal(
+    slug.buildProductSlug({
+      nombre: "Boca Origen",
+      tipo: "remera",
+      hasNegro: true,
+      hasBlanco: true,
+    }),
+    "remera-boca-origen-bn"
+  );
+  assert.equal(
+    slug.buildProductSlug({
+      nombre: "Camiseta Argentina Suplente Versión Jugador 26/27",
+      tipo: "remera",
+      esCamisetaJugador: true,
+      hasOtro: true,
+      colorPersonalizado: "Azul",
+    }),
+    "camiseta-argentina-suplente-version-jugador-26-27-azul"
+  );
+  assert.equal(
+    slug.buildProductSlug({
+      nombre: "Musculosa Versión Jugador T. 2026/2027",
+      tipo: "musculosa",
+      esCamisetaJugador: true,
+      hasOtro: true,
+      colorPersonalizado: "Rojo",
+    }),
+    "musculosa-version-jugador-t-2026-2027-rojo"
+  );
+});
+
 test("getProductPricing calcula descuentos válidos, redondeo y casos sin descuento", () => {
   const withDiscount = JSON.parse(
     JSON.stringify(

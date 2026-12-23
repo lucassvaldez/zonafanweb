@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  buildProductSlug,
   buildUniqueSlug,
   copyTextToClipboard,
   getProductPath,
@@ -162,6 +163,16 @@ export function ProductsManagerPanel({
       : activeColorLabels.length === 1
         ? `Solo ${activeColorLabels[0]}`
         : activeColorLabels.join(" · ");
+
+  const autoSlug = buildProductSlug({
+    nombre: form.nombre || "producto",
+    tipo: form.tipo,
+    esCamisetaJugador: form.esCamisetaJugador,
+    hasNegro: negroGallery.length > 0,
+    hasBlanco: blancoGallery.length > 0,
+    hasOtro: form.esCamisetaJugador && otroGallery.length > 0,
+    colorPersonalizado: form.colorPersonalizado,
+  });
 
   const clubCounts: Record<Club, number> = {
     river: products.filter((p) => p.club === "river").length,
@@ -639,10 +650,9 @@ export function ProductsManagerPanel({
       const existingSlugs = products
         .filter((p) => p.id !== form.id)
         .map((p) => p.slug ?? "");
-      const finalSlug = buildUniqueSlug(
-        form.slug.trim() || cleanName,
-        existingSlugs
-      );
+      const slugSource =
+        slugManuallyEdited && form.slug.trim() ? form.slug.trim() : autoSlug;
+      const finalSlug = buildUniqueSlug(slugSource, existingSlugs);
 
       const payload = {
         nombre: cleanName,
@@ -1054,12 +1064,26 @@ export function ProductsManagerPanel({
             </div>
 
             <div>
-              <label
-                htmlFor="prod-slug"
-                className="mb-1.5 block text-xs font-semibold text-neutral-700"
-              >
-                Enlace del producto
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="prod-slug"
+                  className="block text-xs font-semibold text-neutral-700"
+                >
+                  Enlace del producto
+                </label>
+                {slugManuallyEdited && form.nombre.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSlugManuallyEdited(false);
+                      setForm((prev) => ({ ...prev, slug: autoSlug }));
+                    }}
+                    className="text-[11px] font-semibold text-brand hover:underline"
+                  >
+                    Regenerar
+                  </button>
+                )}
+              </div>
               <div className="flex h-10 items-center overflow-hidden rounded-full border border-neutral-200 bg-neutral-50 focus-within:border-brand focus-within:bg-white">
                 <span className="shrink-0 pl-4 pr-1 text-xs font-medium text-neutral-400">
                   /productos/
@@ -1067,7 +1091,13 @@ export function ProductsManagerPanel({
                 <input
                   id="prod-slug"
                   type="text"
-                  value={form.slug}
+                  value={
+                    slugManuallyEdited
+                      ? form.slug
+                      : form.nombre.trim()
+                        ? autoSlug
+                        : ""
+                  }
                   onChange={(e) => {
                     setSlugManuallyEdited(true);
                     setForm({ ...form, slug: e.target.value });
@@ -1077,7 +1107,7 @@ export function ProductsManagerPanel({
                 />
               </div>
               <p className="mt-1 pl-1 text-[11px] text-neutral-500">
-                Se genera automático desde el título. Podés editarlo si querés.
+                Se genera automático con tipo y color (b/n/bn). Podés editarlo si querés.
               </p>
             </div>
 

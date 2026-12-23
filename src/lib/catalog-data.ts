@@ -138,8 +138,28 @@ export const getProductBySlugOrId = cache(async (slugOrId: string): Promise<{
       .limit(13),
   ]);
 
-  const producto = (productoRes.data as ProductoRow | null) ?? null;
+  let producto = (productoRes.data as ProductoRow | null) ?? null;
   const stockBase = sortStockRows((stockRes.data ?? []) as StockBaseRow[]);
+
+  // Fallback retrocompatible para slugs viejos sin tipo/color (ej. /productos/capitan-otamendi)
+  if (
+    !producto &&
+    lookupColumn === "slug" &&
+    /^[a-z0-9-]+$/.test(normalizedSlug)
+  ) {
+    const { data: legacyMatch } = await supabase
+      .from("productos")
+      .select(PRODUCT_SELECT_FIELDS)
+      .eq("activo", true)
+      .or(
+        `slug.like.remera-${normalizedSlug}-%,slug.like.camiseta-${normalizedSlug}-%,slug.like.musculosa-${normalizedSlug}-%`
+      )
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    producto = (legacyMatch as ProductoRow | null) ?? null;
+  }
 
   if (!producto) {
     return {
