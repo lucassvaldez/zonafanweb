@@ -9,6 +9,7 @@ import { getProductPath } from "@/lib/slug";
 import {
   CLUB_LABELS,
   formatPriceARS,
+  getProductImages,
   getProductPricing,
   getProductTypeLabel,
 } from "@/lib/stock";
@@ -127,11 +128,58 @@ export default async function ProductSlugPage({
     permanentRedirect(getProductPath(producto));
   }
 
+  const pricing = getProductPricing(producto);
+  const canonicalUrl = `${SITE_URL}${getProductPath(producto)}`;
+  const productImages = getProductImages(producto).map((img) =>
+    /^https?:\/\//i.test(img.trim())
+      ? img.trim()
+      : `${SITE_URL}${img.trim().startsWith("/") ? "" : "/"}${img.trim()}`
+  );
+  const description = (
+    producto.descripcion ||
+    `${getProductTypeLabel(producto)} de ${CLUB_LABELS[producto.club]} estampada a pedido en Zona Fan.`
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: producto.nombre,
+    image: productImages.length > 0 ? productImages : undefined,
+    description,
+    sku: producto.slug?.trim() || producto.id,
+    brand: {
+      "@type": "Brand",
+      name: SITE_NAME,
+    },
+    ...(pricing.effectivePrice !== null
+      ? {
+          offers: {
+            "@type": "Offer",
+            url: canonicalUrl,
+            priceCurrency: "ARS",
+            price: pricing.effectivePrice.toFixed(2),
+            availability: "https://schema.org/InStock",
+            itemCondition: "https://schema.org/NewCondition",
+          },
+        }
+      : {}),
+  };
+
   return (
-    <ProductDetailClient
-      producto={producto}
-      related={related}
-      stockBase={stockBase}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(productJsonLd),
+        }}
+      />
+      <ProductDetailClient
+        producto={producto}
+        related={related}
+        stockBase={stockBase}
+      />
+    </>
   );
 }

@@ -55,9 +55,26 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "OnlineStore",
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}/brand/img/logo.svg`,
+    sameAs: ["https://www.instagram.com/zona.fann/"],
+    description: SITE_DESCRIPTION,
+    currenciesAccepted: "ARS",
+  };
+
   return (
     <html lang="es" className={plusJakarta.variable}>
       <body className="flex min-h-screen flex-col bg-white text-neutral-950">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd),
+          }}
+        />
         <CartProvider>
           <Navbar />
           <main className="flex-1">{children}</main>

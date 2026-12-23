@@ -8,6 +8,16 @@ export const metadata: Metadata = {
   title: "Políticas de cambios y devoluciones — Zona Fan",
   description:
     "Conocé nuestras políticas de producción a pedido, control de calidad, cambios y devoluciones en Zona Fan.",
+  alternates: {
+    canonical: "/politicas",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_AR",
+    title: "Políticas de cambios y devoluciones — Zona Fan",
+    description:
+      "Conocé nuestras políticas de producción a pedido, control de calidad, cambios y devoluciones en Zona Fan.",
+  },
 };
 
 export default function PoliticasPage() {
