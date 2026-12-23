@@ -46,7 +46,7 @@ export async function GET() {
         return null;
       }
 
-      const id = producto.slug?.trim() || producto.id;
+      const id = String(producto.id).slice(0, 50);
       const link = `${SITE_URL}${getProductPath(producto)}`;
       const title = `${producto.nombre} — ${SITE_NAME}`;
       const rawDescription = producto.descripcion
