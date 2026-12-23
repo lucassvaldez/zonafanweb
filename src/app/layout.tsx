@@ -33,8 +33,8 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [
       {
-        url: `${SITE_URL}/brand/img/og-home.jpg?v=2`,
-        secureUrl: `${SITE_URL}/brand/img/og-home.jpg?v=2`,
+        url: `${SITE_URL}/brand/img/og-home.jpg?v=3`,
+        secureUrl: `${SITE_URL}/brand/img/og-home.jpg?v=3`,
         type: "image/jpeg",
         width: 1200,
         height: 630,
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: [`${SITE_URL}/brand/img/og-home.jpg?v=2`],
+    images: [`${SITE_URL}/brand/img/og-home.jpg?v=3`],
   },
 };
 
